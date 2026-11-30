@@ -288,10 +288,7 @@ fn main_window_corner(win: &MainWindow) -> screen::Point {
 // (Not the cursor's monitor, which can be another one, e.g. while the cursor is over Settings.)
 fn main_window_work_area(win: &MainWindow) -> screen::Rect {
     let corner = main_window_corner(win);
-    let size = win
-        .window()
-        .size()
-        .to_logical(win.window().scale_factor());
+    let size = win.window().size().to_logical(win.window().scale_factor());
     screen::work_area_at(screen::Point {
         x: corner.x + size.width / 2.0,
         y: corner.y + size.height / 2.0,
@@ -554,7 +551,12 @@ impl UiHandle {
             refresh_main_window_model(state);
             reposition_main_window(state);
             let win = state.borrow().main_window.clone_strong();
-            win.window().show().ok();
+            // macos: a second show() before the first frame leaves the window
+            // invisible for good, so only show a window that isn't shown yet
+            // workaround for https://github.com/slint-ui/slint/issues/15262
+            if !win.window().is_visible() {
+                win.window().show().ok();
+            }
             win.invoke_grab_focus();
         });
     }
