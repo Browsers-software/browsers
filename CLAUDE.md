@@ -44,6 +44,16 @@ SLINT_EMIT_DEBUG_INFO=1 SLINT_MCP_PORT=9315 SLINT_BACKEND=headless \
 
 `--settings`/`--about` open those windows directly.
 
+### Quick check without the app
+
+For compile diagnostics and layout, first try `check_slint` (Slint plugin's `slint-preview` MCP).
+It needs no build, and can't open a window or touch the real config.
+
+- Pass the window's file as `path` (e.g. `ui/settings_window.slint`, absolute) and the repo root
+  as `projectRoot`. `ui/app.slint` renders only the About window.
+- It renders just the first frame, with nothing set from Rust (the main window is nearly empty).
+  Use the running app below for data, callbacks and interaction.
+
 ### Safety
 
 - **Verify the log says `Slint MCP server listening`.**
