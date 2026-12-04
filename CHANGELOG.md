@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-05
+
 ### Changed
 
 - Windows: draw the UI with Direct3D (Skia) instead of OpenGL
@@ -484,7 +486,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/0.8.9..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/0.9.0..HEAD
+
+[0.9.0]: https://github.com/Browsers-software/browsers/releases/tag/0.9.0
 
 [0.8.9]: https://github.com/Browsers-software/browsers/releases/tag/0.8.9
 
