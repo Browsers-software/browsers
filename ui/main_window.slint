@@ -380,6 +380,8 @@ export component MainWindow inherits Window {
 
                     HorizontalLayout {
                         height: root.footer-height;
+                        // keeps the options button off the corner
+                        padding-right: 0.55rem;
                         urlTa := TouchArea {
                             clicked => { root.copy-link(); }
                             Text {
@@ -447,10 +449,14 @@ export component MainWindow inherits Window {
                                     height: root.footer-height;
                                     border-radius: root.footer-height / 2;
                                     background: optionsTa.has-hover ? AppPalette.highlight-background-color : transparent;
-                                    Text {
-                                        text: "⋮";
-                                        font-size: (15 / 12) * 1rem;
-                                        color: AppPalette.muted-label-color;
+                                    // dots drawn as shapes, a "⋮" glyph depends on the font
+                                    for i in 3: Rectangle {
+                                        width: 0.22rem;
+                                        height: self.width;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2 + (i - 1) * 0.37rem;
+                                        border-radius: self.width / 2;
+                                        background: AppPalette.muted-label-color;
                                     }
                                 }
                             }
