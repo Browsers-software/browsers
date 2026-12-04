@@ -591,7 +591,9 @@ pub fn run(state: &SharedState) {
     #[cfg(target_os = "windows")]
     hide_main_window_from_taskbar(&win);
 
-    slint::run_event_loop().ok();
+    if let Err(err) = slint::run_event_loop() {
+        tracing::error!("event loop failed: {err}");
+    }
 }
 
 // waits for the native window to exist (it doesn't until run_event_loop() starts, so this
