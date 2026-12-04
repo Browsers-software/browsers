@@ -24,3 +24,37 @@
     brew install zig
     cargo install --locked cargo-zigbuild
     ./build-linux.sh
+
+# Build Windows MSIX package
+
+Needs Windows 10 2004 (build 19041) or newer to run.
+In Git Bash on Windows, with the Windows SDK installed:
+
+    ./build-windows-msix.sh
+
+This creates an unsigned `target/msix/Browsers.msixbundle`.
+
+For the Microsoft Store, upload that file (the Store signs it), after setting
+`MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER` and `MSIX_PUBLISHER_DISPLAY_NAME`
+to the values from Partner Center.
+
+To try it locally without signing, enable Developer Mode in Windows and register the unpacked layout
+(PowerShell, use `arm64` instead of `x64` on ARM):
+
+    Add-AppxPackage -Register target\msix\x64\AppxManifest.xml
+
+## Publishing to the Store from CI
+
+CI builds the bundle on every push, and submits it to the Store on tags once `MS_STORE_PRODUCT_ID` is set.
+The first submission has to be made by hand in Partner Center.
+
+Repository variables:
+
+- `MS_STORE_PRODUCT_ID` (Store ID of the product)
+
+Secrets in the `PROD_2028` environment:
+
+- `AZURE_AD_TENANT_ID`, `AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET`
+  (Entra app registration, added in Partner Center with the Manager role)
+- `MS_STORE_SELLER_ID` (Partner Center account settings)
+- `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME` (Product identity)

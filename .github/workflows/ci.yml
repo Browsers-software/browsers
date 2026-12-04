@@ -313,13 +313,27 @@ jobs:
           set -x
           ./install.bat --silent
         shell: bash
+      - name: Build MSIX package
+        env:
+          MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ secrets.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ secrets.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: ./build-windows-msix.sh
+        shell: bash
+      - name: Install MSIX package
+        # registers the unpacked layout, because the bundle is unsigned and cannot be installed
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /v AllowDevelopmentWithoutDevLicense /t REG_DWORD /d 1 /f
+          Add-AppxPackage -Register target\msix\x64\AppxManifest.xml -ErrorAction Stop
+        # Windows PowerShell, as the Appx module does not always load in pwsh
+        shell: powershell
       - name: End-to-end test - run Browsers
         run: |
-          install_dir="$PROGRAMFILES/software.Browsers"
-          cd "$install_dir"
+          # app execution alias of the MSIX package, runs it with the package identity
+          browsers="$LOCALAPPDATA/Microsoft/WindowsApps/browsers.exe"
           #set -x
           
-          command_output="$(./browsers.exe --no-gui https://browsers.software)"
+          command_output="$("$browsers" --no-gui https://browsers.software)"
           echo "$command_output"
           
           failed=false
@@ -367,6 +381,11 @@ jobs:
             target/universal-pc-windows-msvc/release/browsers_windows.tar.xz
             target/universal-pc-windows-msvc/release/browsers_windows.tar.xz.sha256
             target/universal-pc-windows-msvc/release/browsers_windows.tar.xz.sig
+      - name: Upload MSIX artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: msix-bundle
+          path: target/msix/Browsers.msixbundle
   release:
     needs: [ build-linux, build-macos, build-windows ]
     runs-on: ubuntu-latest
@@ -423,3 +442,27 @@ jobs:
             browsers-windows-artifacts/browsers_windows.tar.xz
             browsers-windows-artifacts/browsers_windows.tar.xz.sha256
             browsers-windows-artifacts/browsers_windows.tar.xz.sig
+  publish-ms-store:
+    needs: [ release ]
+    # skipped until the product exists in the Store, see BUILDING.md
+    if: github.ref_type == 'tag' && vars.MS_STORE_PRODUCT_ID != ''
+    environment: PROD_2028
+    runs-on: windows-latest
+    steps:
+      - name: Download MSIX artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: msix-bundle
+      - name: Set up Microsoft Store CLI
+        uses: microsoft/microsoft-store-apppublisher@v1.4
+      - name: Submit to Microsoft Store
+        env:
+          TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
+          SELLER_ID: ${{ secrets.MS_STORE_SELLER_ID }}
+          CLIENT_ID: ${{ secrets.AZURE_AD_APPLICATION_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.AZURE_AD_APPLICATION_SECRET }}
+          PRODUCT_ID: ${{ vars.MS_STORE_PRODUCT_ID }}
+        run: |
+          msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
+          msstore publish Browsers.msixbundle -id "$PRODUCT_ID"
+        shell: bash
