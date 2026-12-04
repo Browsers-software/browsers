@@ -20,12 +20,12 @@ use browsers::{
 use browsers::{handle_messages_to_main, paths};
 
 fn main() {
-    // prefer Skia over Slint's default femtovg on macOS - femtovg's lack of font hinting causes
-    // small-text artifacts, Skia delegates to CoreText instead (see Cargo.toml for why it's
-    // macOS-only).
+    // prefer Skia over Slint's default femtovg on macOS and Windows.
+    // On macOS femtovg's lack of font hinting causes small-text artifacts, on Windows it needs
+    // OpenGL (see Cargo.toml).
     // only kicks in if SLINT_BACKEND isn't already set, so it still doubles as an override point
     // (e.g. SLINT_BACKEND=headless for the MCP server)
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", all(target_os = "windows", target_env = "msvc")))]
     if env::var_os("SLINT_BACKEND").is_none()
         && let Err(err) = slint::BackendSelector::new()
             .renderer_name("skia".to_string())

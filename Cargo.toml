@@ -79,13 +79,9 @@ objc2 = "0.6.5"
 # for mac_paths (to get unsandboxed_home_dir for mac)
 libc = "0.2.191"
 
-# macOS-only.
 # femtovg (Slint's default renderer elsewhere) has no font hinting and that causes small-text
 # artifacts - Skia delegates to CoreText instead, which fixes it.
-# kept this macOS-only because it needs a full native build or a matching prebuilt binary per
-# target, and building from source failed outright for x86_64-pc-windows-gnu (no MSVC toolchain
-# available for that).
-# picked at runtime via SLINT_BACKEND=skia in main.rs.
+# Also used on Windows, see below. Picked at runtime in main.rs.
 #
 # Must stay in sync with the other `slint` entry above (same version, same features union) or
 # Cargo fails to unify the two.
@@ -133,6 +129,12 @@ winsplit = "0.1.0"
 
 # Replacement for fs::canonicalize, but returns normal path instead of the `\\?` prefixed path
 dunce = "1.0.5"
+
+# Skia draws with Direct3D on Windows. femtovg needs OpenGL, which is missing on some setups
+# (e.g. CrossOver), and the app then exits without showing a window.
+# MSVC only: building Skia failed for x86_64-pc-windows-gnu, which keeps femtovg.
+[target.'cfg(all(target_os = "windows", target_env = "msvc"))'.dependencies]
+slint = { version = "1.19.1", features = ["renderer-skia"] }
 
 [build-dependencies]
 slint-build = "1.19.1"
