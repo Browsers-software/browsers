@@ -7,7 +7,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-05
+## [1.0.0] - 2026-12-05
 
 ### Changed
 
@@ -486,9 +486,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/0.9.0..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.0..HEAD
 
-[0.9.0]: https://github.com/Browsers-software/browsers/releases/tag/0.9.0
+[1.0.0]: https://github.com/Browsers-software/browsers/releases/tag/1.0.0
 
 [0.8.9]: https://github.com/Browsers-software/browsers/releases/tag/0.8.9
 

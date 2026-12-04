@@ -14,11 +14,9 @@ publisher_display_name="${MSIX_PUBLISHER_DISPLAY_NAME:-Browsers.software}"
 
 target_dir='target/msix'
 
-# The Store rejects versions starting with 0 and reserves the fourth part,
-# so major is shifted up by one, e.g 0.8.9 -> 1.8.9.0
+# The Store reserves the fourth part, so it must be 0
 cargo_version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\).*"/\1/p' Cargo.toml | head -n 1)
-IFS=. read -r major minor patch <<< "$cargo_version"
-version="$((major + 1)).$minor.$patch.0"
+version="$cargo_version.0"
 
 find_sdk_tool() {
   ls '/c/Program Files (x86)/Windows Kits/10/bin/'*/x64/"$1" | sort -V | tail -n 1
