@@ -85,7 +85,8 @@ fn main() {
     res.set_icon("extra/windows/icons/browsers.ico");
     res.compile().unwrap();
 
-    // statically link vcruntime140.dll instead of requiring user to install the runtime
+    // with +crt-static (.cargo/config.toml) everything is linked statically,
+    // this switches the Universal CRT back to the one that comes with Windows
     static_vcruntime::metabuild();
 }
 
