@@ -14,8 +14,8 @@ jobs:
       - name: Download from Microsoft Store
         run: |
           winget --version
-          winget download --id $env:STORE_ID --source msstore --skip-license --download-directory download --accept-source-agreements --accept-package-agreements
-          if ($LASTEXITCODE -ne 0) { throw "winget exit code $LASTEXITCODE" }
+          winget download --id $env:STORE_ID --source msstore --skip-license --download-directory download --accept-source-agreements --accept-package-agreements --disable-interactivity --authentication-mode silent --verbose-logs
+          if ($LASTEXITCODE -ne 0) { throw "winget exit code 0x{0:X8}" -f $LASTEXITCODE }
         shell: pwsh
       - name: Check files and signatures
         # only lists them, the downloaded app is not republished anywhere
