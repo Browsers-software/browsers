@@ -369,6 +369,34 @@ jobs:
             exit 1
           fi
         shell: bash
+      - name: Windows App Certification Kit
+        # runs checks similar to Store certification, informational only so it can't block a release
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          $appcert = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          $report = "$env:GITHUB_WORKSPACE\target\msix\cert-report.xml"
+          [xml]$manifest = Get-Content target\msix\x64\AppxManifest.xml
+          # registered by the "Install MSIX package" step
+          $package = Get-AppxPackage -Name $manifest.Package.Identity.Name
+
+          & $appcert reset
+          & $appcert test -packagefullname $package.PackageFullName -reportoutputpath $report
+
+          [xml]$xml = Get-Content $report
+          # optional tests can fail without failing the overall result,
+          # e.g "Blocked executables" is expected, because we launch browsers
+          $xml.SelectNodes('//TEST') | Where-Object { $_.RESULT.InnerText.Trim() -ne 'PASS' } |
+            ForEach-Object { Write-Host "$($_.RESULT.InnerText.Trim()) - $($_.NAME) (optional: $($_.OPTIONAL))" }
+          Write-Host "Overall result: $($xml.REPORT.OVERALL_RESULT)"
+          if ($xml.REPORT.OVERALL_RESULT -eq 'FAIL') { exit 1 }
+        shell: powershell
+      - name: Upload certification report
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-cert-report
+          path: target/msix/cert-report.xml
+          if-no-files-found: warn
       - name: Upload release artifact
         uses: actions/upload-artifact@v7
         with:
