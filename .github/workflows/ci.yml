@@ -51,7 +51,7 @@ jobs:
             ${{ runner.os }}-cargo-
 
       - name: Install signify
-        run: cargo install signify --target-dir ./target/signify
+        run: cargo install signify --version 0.6.0 --locked --target-dir ./target/signify
 
       - name: Install Zig
         uses: mlugg/setup-zig@v2
@@ -59,7 +59,7 @@ jobs:
           version: 0.16.0
 
       - name: Install zigbuild
-        run: cargo install --locked cargo-zigbuild --target-dir ./target/zigbuild
+        run: cargo install cargo-zigbuild --version 0.24.1 --locked --target-dir ./target/zigbuild
 
       - name: Add Rust targets
         run: |
@@ -171,9 +171,9 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-
       - name: Install signify
-        run: cargo install signify --target-dir ./target/signify
+        run: cargo install signify --version 0.6.0 --locked --target-dir ./target/signify
       - name: Install apple-codesign
-        run: cargo install apple-codesign --target-dir ./target/apple-codesign
+        run: cargo install apple-codesign --version 0.29.0 --locked --target-dir ./target/apple-codesign
       - name: Add Rust targets
         run: |
           rustup target add x86_64-apple-darwin
@@ -295,7 +295,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-${{ hashFiles('.cargo/config.toml') }}-
       - name: Install signify
-        run: cargo install signify --target-dir ./target/signify
+        run: cargo install signify --version 0.6.0 --locked --target-dir ./target/signify
       - name: Add Rust targets
         run: |
           rustup target add x86_64-pc-windows-msvc
