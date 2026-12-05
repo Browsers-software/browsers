@@ -64,3 +64,14 @@ Secrets in the `PROD_2028` environment:
   (Entra app registration, added in Partner Center with the Manager role)
 - `MS_STORE_SELLER_ID` (Partner Center account settings)
 - `MSIX_IDENTITY_NAME`, `MSIX_PUBLISHER`, `MSIX_PUBLISHER_DISPLAY_NAME` (Product identity)
+
+# Updating to a very new crate version
+
+Cargo only picks versions that are at least 7 days old (see `.cargo/config.toml`).
+To take a newer one, for example to get an urgent fix, skip the check for that one command:
+
+```sh
+CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow cargo update -p <crate>
+```
+
+Preferably name the crate with `-p`, and check what changed in `Cargo.lock`.

@@ -10,3 +10,8 @@
 # There is no prebuilt Skia for this, so it gets compiled from source, see BUILDING.md.
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# Only pick up crate versions that have been public for a while, as compromised ones are usually removed quickly.
+# Versions already in Cargo.lock are not affected. To skip this once, see BUILDING.md.
+[registry]
+global-min-publish-age = "7 days"
