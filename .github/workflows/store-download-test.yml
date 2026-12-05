@@ -6,7 +6,7 @@ on:
 jobs:
   download:
     runs-on: windows-latest
-    timeout-minutes: 15
+    timeout-minutes: 3
     env:
       # EarTrumpet, a free app standing in for Browsers until it is published
       STORE_ID: 9NBLGGH516XP
