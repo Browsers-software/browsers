@@ -144,7 +144,7 @@ slint-build = "1.19.1"
 # Requires rc.exe from the Windows SDK (or windres.exe and ar.exe from minGW64)
 winres = "0.1.12"
 
-# statically link vcruntime140.dll instead of requiring user to install the runtime
+# statically link the C/C++ runtime, but not the Universal CRT, see .cargo/config.toml
 static_vcruntime = "3.0.0"
 
 #[profile.dev]

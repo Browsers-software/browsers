@@ -4,5 +4,9 @@
 #target = "aarch64-unknown-linux-gnu"
 #target = "aarch64-apple-darwin"
 
-#[target.'cfg(all(windows, target_env = "msvc"))']
-#rustflags = ["-C", "target-feature=+crt-static"]
+# Link the C/C++ runtime statically on Windows, so users don't need the Visual C++ Redistributable.
+# Skia is C++ and would otherwise load MSVCP140.dll, and an older copy of it on the user's PC crashes the app.
+# build.rs keeps the Universal CRT dynamic (static_vcruntime), as it is part of Windows.
+# There is no prebuilt Skia for this, so it gets compiled from source, see BUILDING.md.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
