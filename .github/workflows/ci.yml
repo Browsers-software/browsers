@@ -2,7 +2,25 @@ name: CI
 run-name: CI Build
 on: [ push, workflow_dispatch ]
 jobs:
+  cargo-deny:
+    # checks dependency licenses, sources and duplicates, see deny.toml.
+    # Kept in its own job without an environment, so it has no access to signing secrets.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+          persist-credentials: false
+      - name: Check dependencies
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          command-arguments: bans licenses sources
+
   build-linux:
+    needs: [ cargo-deny ]
     environment: PROD_2028
     runs-on: ubuntu-latest
     steps:
@@ -130,6 +148,7 @@ jobs:
             target/universal-unknown-linux-gnu/release/aarch64/browsers.aarch64.rpm
             target/universal-unknown-linux-gnu/release/armv7l/browsers.armhfp.rpm
   build-macos:
+    needs: [ cargo-deny ]
     environment: PROD_2028
     runs-on: macos-26
     steps:
@@ -252,6 +271,7 @@ jobs:
             target/universal-apple-darwin/release/browsers_mac.tar.xz.sha256
             target/universal-apple-darwin/release/browsers_mac.tar.xz.sig
   build-windows:
+    needs: [ cargo-deny ]
     environment: PROD_2028
     runs-on: windows-latest
     steps:
@@ -428,6 +448,7 @@ jobs:
         with:
           name: msix-bundle
           path: target/msix/Browsers.msixbundle
+
   release:
     needs: [ build-linux, build-macos, build-windows ]
     runs-on: ubuntu-latest
