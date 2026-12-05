@@ -272,8 +272,10 @@ jobs:
             ~/.cargo/.crates.toml
             ~/.cargo/.crates2.json
             target/
-          # .cargo/config.toml is included, as its compiler flags change what gets built, including Skia.
-          key: ${{ runner.os }}-${{ hashFiles('**/Cargo.lock', '.cargo/config.toml') }}
+          # .cargo/config.toml comes first, so that only caches built with the same compiler flags are reused.
+          key: ${{ runner.os }}-${{ hashFiles('.cargo/config.toml') }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ hashFiles('.cargo/config.toml') }}-
       - name: Install signify
         run: cargo install signify --target-dir ./target/signify
       - name: Add Rust targets
