@@ -3,6 +3,21 @@
   extends: [
     'config:recommended',
   ],
+  // For GitHub Actions and CI tools.
+  // Crates wait 7 days, from global-min-publish-age in .cargo/config.toml.
+  // Renovate ignores this for security fixes and creates those PRs immediately.
+  minimumReleaseAge: '3 days',
+  // get PRs for known vulnerabilities in direct dependencies
+  osvVulnerabilityAlerts: true,
+  customManagers: [
+    {
+      // versions of tools installed with "cargo install" in CI
+      customType: 'regex',
+      managerFilePatterns: ['/^\\.github/workflows/ci\\.yml$/'],
+      matchStrings: ['cargo install (?<depName>[\\w-]+) --version (?<currentValue>[\\d.]+)'],
+      datasourceTemplate: 'crate',
+    },
+  ],
   packageRules: [
     {
       // must match the major/minor version Slint uses
