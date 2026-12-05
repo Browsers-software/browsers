@@ -67,7 +67,8 @@ Secrets in the `PROD_2028` environment:
 
 # Updating to a very new crate version
 
-Cargo only picks versions that are at least 7 days old (see `.cargo/config.toml`).
+This applies only when `global-min-publish-age` is enabled in `.cargo/config.toml`, it is currently switched off.
+Cargo then only picks versions that are at least that old.
 To take a newer one, for example to get an urgent fix, skip the check for that one command:
 
 ```sh

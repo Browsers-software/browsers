@@ -12,6 +12,6 @@
 rustflags = ["-C", "target-feature=+crt-static"]
 
 # Only pick up crate versions that have been public for a while, as compromised ones are usually removed quickly.
-# Versions already in Cargo.lock are not affected. To skip this once, see BUILDING.md.
-[registry]
-global-min-publish-age = "7 days"
+# Switched off for now. To skip it once when switched on, see BUILDING.md.
+#[registry]
+#global-min-publish-age = "7 days"

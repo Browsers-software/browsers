@@ -3,8 +3,7 @@
   extends: [
     'config:recommended',
   ],
-  // For GitHub Actions and CI tools.
-  // Crates wait 7 days, from global-min-publish-age in .cargo/config.toml.
+  // For crates, GitHub Actions and CI tools.
   // Renovate ignores this for security fixes and creates those PRs immediately.
   minimumReleaseAge: '3 days',
   // get PRs for known vulnerabilities in direct dependencies
