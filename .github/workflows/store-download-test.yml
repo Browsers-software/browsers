@@ -1,0 +1,28 @@
+# Experiment: can winget download a Store-signed package unattended?
+name: Store download test
+on:
+  push:
+    branches: [ store-download-test ]
+jobs:
+  download:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      # EarTrumpet, a free app standing in for Browsers until it is published
+      STORE_ID: 9NBLGGH516XP
+    steps:
+      - name: Download from Microsoft Store
+        run: |
+          winget --version
+          winget download --id $env:STORE_ID --source msstore --skip-license --download-directory download --accept-source-agreements --accept-package-agreements
+          if ($LASTEXITCODE -ne 0) { throw "winget exit code $LASTEXITCODE" }
+        shell: pwsh
+      - name: Check files and signatures
+        # only lists them, the downloaded app is not republished anywhere
+        run: |
+          $files = Get-ChildItem download -Recurse -File
+          $files | Format-Table Name, Length
+          $packages = $files | Where-Object Extension -Match '^\.(msix|appx)(bundle)?$'
+          if (-not $packages) { throw "no msix/appx package was downloaded" }
+          $packages | Get-AuthenticodeSignature | Format-List Path, Status, @{ n = 'Signer'; e = { $_.SignerCertificate.Subject } }
+        shell: pwsh
