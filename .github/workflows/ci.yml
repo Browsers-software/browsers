@@ -1,6 +1,6 @@
 name: CI
 run-name: CI Build
-on: [ push ]
+on: [ push, workflow_dispatch ]
 jobs:
   build-linux:
     environment: PROD_2028
