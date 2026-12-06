@@ -509,18 +509,22 @@ jobs:
             browsers-windows-artifacts/browsers_windows.tar.xz.sig
   publish-ms-store:
     needs: [ release ]
-    # skipped until the product exists in the Store, see BUILDING.md
-    if: github.ref_type == 'tag' && vars.MS_STORE_PRODUCT_ID != ''
+    if: github.ref_type == 'tag'
     environment: PROD_2028
     runs-on: windows-latest
     steps:
       - name: Download MSIX artifact
+        # steps are skipped until the product exists in the Store, see BUILDING.md.
+        # Checked per step: a job's `if` can't see the environment's variables.
+        if: vars.MS_STORE_PRODUCT_ID != ''
         uses: actions/download-artifact@v8
         with:
           name: msix-bundle
       - name: Set up Microsoft Store CLI
+        if: vars.MS_STORE_PRODUCT_ID != ''
         uses: microsoft/microsoft-store-apppublisher@v1.4
       - name: Submit to Microsoft Store
+        if: vars.MS_STORE_PRODUCT_ID != ''
         env:
           TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           SELLER_ID: ${{ secrets.MS_STORE_SELLER_ID }}

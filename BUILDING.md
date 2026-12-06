@@ -54,7 +54,7 @@ To try it locally without signing, enable Developer Mode in Windows and register
 CI builds the bundle on every push, and submits it to the Store on tags once `MS_STORE_PRODUCT_ID` is set.
 The first submission has to be made by hand in Partner Center.
 
-Repository variables:
+Variables in the `PROD_2028` environment:
 
 - `MS_STORE_PRODUCT_ID` (Store ID of the product)
 
