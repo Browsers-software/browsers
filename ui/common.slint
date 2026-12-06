@@ -24,25 +24,28 @@ export struct DirEntry {
 
 // label/path two-column list - used by both about_window.slint and settings_window.slint's
 // AdvancedTab, which show the same Config/Cache/Logs/Resources directories at different sizes
-export component DirectoriesList inherits HorizontalLayout {
+export component DirectoriesList inherits VerticalLayout {
     in property <[DirEntry]> directories;
     in property <length> entry-font-size: 11px;
     in property <brush> entry-color: Palette.foreground;
 
-    spacing: 6px;
-    VerticalLayout {
-        alignment: start;
-        for d in root.directories: Text {
+    alignment: start;
+    // one row per entry, so a path that wraps stays next to its label
+    for d in root.directories: HorizontalLayout {
+        spacing: 6px;
+        Text {
             text: d.label;
+            width: root.entry-font-size * 5.5;
             font-size: root.entry-font-size;
             horizontal-alignment: right;
             color: root.entry-color;
         }
-    }
 
-    VerticalLayout {
-        alignment: start;
-        for d in root.directories: StyledText {
+        StyledText {
+            // without this the text's full width is its minimum, and a long path (e.g. the
+            // Windows Store install dir) pushes the whole window content wider
+            min-width: 0px;
+            horizontal-stretch: 1;
             // interpolated values are inserted as plain text, so `_` or `*` in a path are not treated as markdown
             text: @markdown("\{d.path}");
             selectable: true;
