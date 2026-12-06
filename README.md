@@ -54,7 +54,12 @@ Download for your platform
   - Universal - [**browsers_linux.tar.gz**](https://github.com/Browsers-software/browsers/releases/latest/download/browsers_linux.tar.gz) (x86_64, arm64 and armv7l)
   - Nix - [#130](https://github.com/Browsers-software/browsers/issues/130)
   - AUR - [browsers-bin](https://aur.archlinux.org/cgit/aur.git/tree/PKGBUILD?h=browsers-bin) and [browsers-git](https://aur.archlinux.org/cgit/aur.git/tree/PKGBUILD?h=browsers-git)
-- Windows - [**Browsers_windows.zip**](https://github.com/Browsers-software/browsers/releases/latest/download/Browsers_windows.zip) (x86_64 and arm64)
+- Windows
+  - [**Microsoft Store**](https://apps.microsoft.com/store/detail/9NRWXSFFB38X?cid=DevShareMTwPCS), or with winget:
+
+        winget install 9NRWXSFFB38X --source msstore
+
+  - [**Browsers_windows.zip**](https://github.com/Browsers-software/browsers/releases/latest/download/Browsers_windows.zip) (x86_64 and arm64)
 
 ## Social
 
