@@ -7,6 +7,13 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-06
+
+### Fixed
+
+- Settings and About: Fix a long directory path (e.g. Resources in the Microsoft Store version of the app)
+  making the window content wider than the window. Long paths now wrap
+
 ## [1.0.1] - 2026-12-05
 
 ### Fixed
