@@ -8,7 +8,8 @@ export component AboutWindow inherits Window {
     // absolute, not affected by which window is active
     always-on-top: true;
     width: 340px;
-    height: 345px;
+    // follows the content, as long directory paths wrap onto more lines
+    height: content.preferred-height;
 
     in property <image> app-icon;
     in property <string> version-text;
@@ -17,7 +18,7 @@ export component AboutWindow inherits Window {
     Rectangle {
         background: AppPalette.about-background-color;
 
-        VerticalLayout {
+        content := VerticalLayout {
             padding: 10px;
             spacing: 10px;
             alignment: start;
@@ -73,7 +74,10 @@ export component AboutWindow inherits Window {
 
             // Required attribution for Slint's Royalty-free license -
             // see https://slint.dev/legal/licensing. Do not remove.
-            AboutSlint { }
+            AboutSlint {
+                // its preferred size is much bigger, which the content-sized window would give it
+                height: self.min-height;
+            }
         }
     }
 }
