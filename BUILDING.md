@@ -51,8 +51,9 @@ To try it locally without signing, enable Developer Mode in Windows and register
 
 ## Publishing to the Store from CI
 
-CI builds the bundle on every push, and submits it to the Store on tags once `MS_STORE_PRODUCT_ID` is set.
+CI builds the bundle on every push, and submits it to the Store on tags.
 The first submission has to be made by hand in Partner Center.
+The Store's "What's new" text comes from the tag's section in `CHANGELOG.md`.
 
 Variables in the `PROD_2028` environment:
 
