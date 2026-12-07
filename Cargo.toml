@@ -25,7 +25,7 @@ rolling-file = { git = "https://github.com/browsers-software/rolling-file-rs.git
 dirs = "7.0.0"
 
 toml = "1.2.3"
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 serde = { version = "1.0.229", features = ["derive"] }
 
 # UI library
