@@ -513,18 +513,23 @@ jobs:
     environment: PROD_2028
     runs-on: windows-latest
     steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+          persist-credentials: false
       - name: Download MSIX artifact
-        # steps are skipped until the product exists in the Store, see BUILDING.md.
-        # Checked per step: a job's `if` can't see the environment's variables.
-        if: vars.MS_STORE_PRODUCT_ID != ''
         uses: actions/download-artifact@v8
         with:
           name: msix-bundle
+      - name: Generate Changelog
+        # same as in the release job, but as plain text and without Windows line endings
+        run: |
+          tr -d '\r' < CHANGELOG.md | tools/extract_release_notes.sh "$GITHUB_REF_NAME" | sed -E 's/^#+ //; s/`//g' > notes.txt
+        shell: bash
       - name: Set up Microsoft Store CLI
-        if: vars.MS_STORE_PRODUCT_ID != ''
         uses: microsoft/microsoft-store-apppublisher@v1.4
       - name: Submit to Microsoft Store
-        if: vars.MS_STORE_PRODUCT_ID != ''
         env:
           TENANT_ID: ${{ secrets.AZURE_AD_TENANT_ID }}
           SELLER_ID: ${{ secrets.MS_STORE_SELLER_ID }}
@@ -533,5 +538,17 @@ jobs:
           PRODUCT_ID: ${{ vars.MS_STORE_PRODUCT_ID }}
         run: |
           msstore reconfigure --tenantId "$TENANT_ID" --sellerId "$SELLER_ID" --clientId "$CLIENT_ID" --clientSecret "$CLIENT_SECRET"
-          msstore publish Browsers.msixbundle -id "$PRODUCT_ID"
+          msstore publish Browsers.msixbundle -id "$PRODUCT_ID" --noCommit
+
+          # fill "What's new", the Store allows at most 1500 characters
+          msstore submission get "$PRODUCT_ID" > submission.json
+          # also joins the wrapped lines of a changelog entry
+          jq --rawfile notes notes.txt '.Listings[].BaseListing.ReleaseNotes = ($notes | gsub("\n +(?=[^ -])"; " ") | .[0:1500])' \
+            submission.json > updated.json
+          # the output includes the secret upload URL, keep it out of the log
+          msstore submission updateMetadata "$PRODUCT_ID" --payload updated.json > /dev/null
+
+          msstore submission publish "$PRODUCT_ID"
+          # waits for the commit to be processed, and fails if the Store rejects it
+          msstore submission poll "$PRODUCT_ID"
         shell: bash
