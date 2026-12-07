@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-08
+
+### Fixed
+
+- Fix the content not fitting the About window when long directory paths wrap onto multiple lines
+
 ## [1.0.2] - 2026-12-06
 
 ### Fixed
@@ -500,7 +506,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.1..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.3..HEAD
+
+[1.0.3]: https://github.com/Browsers-software/browsers/releases/tag/1.0.3
+
+[1.0.2]: https://github.com/Browsers-software/browsers/releases/tag/1.0.2
 
 [1.0.1]: https://github.com/Browsers-software/browsers/releases/tag/1.0.1
 
