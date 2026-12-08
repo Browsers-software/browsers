@@ -349,6 +349,21 @@ jobs:
           set -x
           ./install.bat --silent
         shell: bash
+      - name: Build MSI packages
+        run: ./build-windows-msi.sh
+        shell: bash
+      - name: Test install MSI package
+        run: MSYS_NO_PATHCONV=1 msiexec /i 'target\msi\Browsers_x64.msi' /qn /l*v 'target\msi\install.log'
+        shell: bash
+      - name: Upload MSI packages
+        # also after a failure, to get the install log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: msi-packages
+          path: |
+            target/msi/*.msi
+            target/msi/*.log
       - name: Build MSIX package
         env:
           MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
