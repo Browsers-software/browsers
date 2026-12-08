@@ -1,6 +1,6 @@
 [package]
 name = "browsers"
-version = "1.0.3"
+version = "1.0.4"
 authors = ["Madis Liias <madisliias@gmail.com>"]
 edition = "2024"
 description = "Browsers"

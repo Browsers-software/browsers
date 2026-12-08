@@ -7,6 +7,17 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-08
+
+### Added
+
+- Windows: MSI installers
+
+### Fixed
+
+- Windows: Fix Settings always saying Browsers is the default browser, and the button to set it as default
+  doing nothing
+
 ## [1.0.3] - 2026-12-08
 
 ### Fixed
@@ -506,7 +517,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.3..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.4..HEAD
+
+[1.0.4]: https://github.com/Browsers-software/browsers/releases/tag/1.0.4
 
 [1.0.3]: https://github.com/Browsers-software/browsers/releases/tag/1.0.3
 
