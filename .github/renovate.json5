@@ -42,5 +42,13 @@
       // 0.49.x
       allowedVersions: '~0.49',
     },
+    {
+      // must match the major/minor version Slint uses, so Cargo resolves to one copy
+      matchPackageNames: [
+        'windows'
+      ],
+      // 0.62.x
+      allowedVersions: '~0.62',
+    },
   ],
 }
