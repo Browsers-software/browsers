@@ -31,6 +31,16 @@ The C/C++ runtime is linked statically (`.cargo/config.toml`), and there is no p
 so the first build compiles Skia from source. It needs Python 3 and LLVM/Clang 22 or newer,
 with `LLVM_HOME` pointing to it.
 
+# Build Windows MSI installers
+
+In Git Bash on Windows:
+
+    ./build-windows-msi.sh
+
+This creates unsigned `target/msi/Browsers_x64.msi` and `target/msi/Browsers_arm64.msi`,
+which install for all users.
+No extra tools are needed for packaging, see `extra/windows/msi/build-msi.ps1`.
+
 # Build Windows MSIX package
 
 Needs Windows 10 2004 (build 19041) or newer to run.
