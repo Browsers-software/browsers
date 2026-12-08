@@ -114,6 +114,14 @@ shell-words = "1.1.1"
 [target.'cfg(target_os = "windows")'.dependencies]
 winreg = "0.56.0"
 
+# default browser detection and opening its Windows settings page
+windows = { version = "0.62.2", features = [
+    "ApplicationModel",
+    "Foundation",
+    "System",
+    "Win32_UI_Shell",
+] }
+
 winapi = { version = "0.3.9", features = [
     "ntdef",
     "windef",

@@ -29,7 +29,7 @@ pub fn is_default_web_browser() -> bool {
 
 #[cfg(target_os = "windows")]
 pub fn is_default_web_browser() -> bool {
-    return true;
+    return windows_utils::is_default_web_browser();
 }
 
 #[cfg(target_os = "linux")]
@@ -44,7 +44,7 @@ pub fn set_as_default_web_browser() -> bool {
 
 #[cfg(target_os = "windows")]
 pub fn set_as_default_web_browser() -> bool {
-    return true;
+    return windows_utils::set_default_web_browser();
 }
 
 // Version of the config.json data layout, bumped when stored data needs a migration.
