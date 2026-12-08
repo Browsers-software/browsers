@@ -9,6 +9,11 @@ use std::{
 
 use image::{ImageFormat, RgbaImage};
 use tracing::{info, warn};
+use windows::ApplicationModel::AppInfo;
+use windows::Foundation::Uri;
+use windows::System::Launcher;
+use windows::Win32::UI::Shell::{ASSOCF_IS_PROTOCOL, ASSOCSTR_APPID, AssocQueryStringW};
+use windows::core::{HSTRING, PCWSTR, PWSTR};
 
 use winapi::shared::windef::{HBITMAP, HDC, HICON, HMONITOR, HWND, POINT};
 use winapi::um::winuser::{
@@ -27,6 +32,71 @@ use winapi::{
 };
 
 use crate::gui::screen::{Point as ScreenPoint, Rect as ScreenRect};
+
+// Value name under RegisteredApplications and the AppUserModelId of installer-based installs
+const APP_ID: &str = "software.Browsers";
+
+// Only MSIX (Microsoft Store) installs have one, for others AppInfo::Current() fails
+fn packaged_app_id() -> Option<String> {
+    let app_id = AppInfo::Current().and_then(|app| app.AppUserModelId());
+    app_id.ok().map(|id| id.to_string())
+}
+
+// AppUserModelId of the app which currently opens links of the given scheme
+fn default_app_id_for_scheme(scheme: &str) -> Option<String> {
+    let mut buf = [0u16; 256];
+    let mut len = buf.len() as u32;
+    let result = unsafe {
+        AssocQueryStringW(
+            ASSOCF_IS_PROTOCOL,
+            ASSOCSTR_APPID,
+            &HSTRING::from(scheme),
+            PCWSTR::null(),
+            Some(PWSTR(buf.as_mut_ptr())),
+            &mut len,
+        )
+    };
+    // len includes the terminating null
+    let len = len.saturating_sub(1) as usize;
+    result
+        .is_ok()
+        .then(|| String::from_utf16_lossy(&buf[..len]))
+}
+
+pub fn is_default_web_browser() -> bool {
+    let app_id = packaged_app_id().unwrap_or_else(|| APP_ID.to_string());
+    ["http", "https"]
+        .iter()
+        .all(|scheme| default_app_id_for_scheme(scheme).as_deref() == Some(app_id.as_str()))
+}
+
+// Windows doesn't allow apps to make themselves the default,
+// so open the "Default apps" settings page of Browsers for the user to do it.
+pub fn set_default_web_browser() -> bool {
+    let query = match packaged_app_id() {
+        // the value has to be URI-escaped, and "!" is the only character here which needs it
+        Some(app_id) => format!("registeredAUMID={}", app_id.replace('!', "%21")),
+        None => {
+            let is_user_install = RegKey::predef(HKEY_CURRENT_USER)
+                .open_subkey("Software\\RegisteredApplications")
+                .and_then(|key| key.get_value::<String, _>(APP_ID))
+                .is_ok();
+            let scope = if is_user_install { "User" } else { "Machine" };
+            format!("registeredApp{scope}={APP_ID}")
+        }
+    };
+
+    let uri = HSTRING::from(format!("ms-settings:defaultapps?{query}"));
+    let launched = Uri::CreateUri(&uri)
+        .and_then(|uri| Launcher::LaunchUriAsync(&uri))
+        .and_then(|operation| operation.join());
+
+    let opened = matches!(launched, Ok(true));
+    if !opened {
+        warn!("Could not open Windows default apps settings: {launched:?}");
+    }
+    opened
+}
 
 // cursor position
 pub fn mouse_position() -> ScreenPoint {

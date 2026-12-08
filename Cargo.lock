@@ -589,6 +589,7 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "winapi",
+ "windows",
  "winreg",
  "winres",
  "winsplit",
