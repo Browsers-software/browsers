@@ -39,7 +39,7 @@ const APP_ID: &str = "software.Browsers";
 // Only MSIX (Microsoft Store) installs have one, for others AppInfo::Current() fails
 fn packaged_app_id() -> Option<String> {
     let app_id = AppInfo::Current().and_then(|app| app.AppUserModelId());
-    app_id.ok().map(|id| id.to_string())
+    app_id.ok().map(|id| id.to_string_lossy())
 }
 
 // AppUserModelId of the app which currently opens links of the given scheme
