@@ -54,7 +54,7 @@ pub fn open(state: &SharedState) {
             .icons
             .load(&paths::get_app_icon_path().to_string_lossy()),
     );
-    win.set_version_text(format!("Version {}", VERSION).into());
+    win.set_version_text(format!("Version {} ({})", VERSION, std::env::consts::ARCH).into());
     win.set_directories(ModelRc::new(VecModel::from(directories_entries())));
 
     state.borrow_mut().about_window = Some(win.clone_strong());

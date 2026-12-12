@@ -65,6 +65,15 @@ export component AboutWindow inherits Window {
                 link-clicked(link) => { Platform.open-url(link); }
             }
 
+            StyledText {
+                text: @markdown("[Open source, MIT or Apache-2.0 licensed](https://github.com/Browsers-software/browsers)");
+                default-font-size: 11px;
+                default-color: AppPalette.text-color;
+                link-color: AppPalette.accent-color;
+                horizontal-alignment: center;
+                link-clicked(link) => { Platform.open-url(link); }
+            }
+
             DirectoriesList {
                 directories: root.directories;
                 entry-font-size: 9px;
