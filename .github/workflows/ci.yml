@@ -199,6 +199,12 @@ jobs:
         env:
           APPLE_DEVELOPER_ID_APP_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_APP_P12 }}
           P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_APP_P12_PASSWORD }}
+          MAC_APP_STORE_PROVISIONING_PROFILE_BASE64: ${{ secrets.MAC_APP_STORE_PROVISIONING_PROFILE }}
+          MAC_APP_STORE_APPLICATION_P12_BASE64: ${{ secrets.MAC_APP_STORE_APPLICATION_P12 }}
+          MAC_APP_STORE_APPLICATION_P12_PASSWORD: ${{ secrets.MAC_APP_STORE_APPLICATION_P12_PW }}
+          MAC_APP_STORE_INSTALLER_P12_BASE64: ${{ secrets.MAC_APP_STORE_INSTALLER_P12 }}
+          MAC_APP_STORE_INSTALLER_P12_PASSWORD: ${{ secrets.MAC_APP_STORE_INSTALLER_P12_PW }}
+          MAC_APP_STORE_BUILD_NUMBER: ${{ github.run_number }}
           APP_STORE_CONNECT_JSON: ${{ secrets.APP_STORE_CONNECT_JSON }}
           APPCAST_SECRET_KEY_BASE64: ${{ secrets.APPCAST_SECRET_KEY_BASE64 }}
         run: |
@@ -209,6 +215,15 @@ jobs:
           export APPCAST_SECRET_KEY_FILE="${GITHUB_WORKSPACE}/secrets/appcast_seckey"
           echo $APP_STORE_CONNECT_JSON > secrets/app_store_connect.json
           export NOTARY_API_KEY_JSON_FILE="${GITHUB_WORKSPACE}/secrets/app_store_connect.json"
+          # the Mac App Store package is only built when all of its secrets are set
+          if [ -n "$MAC_APP_STORE_PROVISIONING_PROFILE_BASE64" ] && [ -n "$MAC_APP_STORE_APPLICATION_P12_BASE64" ] && [ -n "$MAC_APP_STORE_INSTALLER_P12_BASE64" ]; then
+            echo $MAC_APP_STORE_PROVISIONING_PROFILE_BASE64 | base64 --decode > secrets/Browsers.provisionprofile
+            export MAC_APP_STORE_PROVISIONING_PROFILE_FILE="${GITHUB_WORKSPACE}/secrets/Browsers.provisionprofile"
+            echo $MAC_APP_STORE_APPLICATION_P12_BASE64 | base64 --decode > secrets/MacAppStoreApplication.p12
+            export MAC_APP_STORE_APPLICATION_P12_FILE="${GITHUB_WORKSPACE}/secrets/MacAppStoreApplication.p12"
+            echo $MAC_APP_STORE_INSTALLER_P12_BASE64 | base64 --decode > secrets/MacAppStoreInstaller.p12
+            export MAC_APP_STORE_INSTALLER_P12_FILE="${GITHUB_WORKSPACE}/secrets/MacAppStoreInstaller.p12"
+          fi
           echo "1. P12_FILE=$P12_FILE"
           ./build-mac.sh
         shell: bash
@@ -260,6 +275,13 @@ jobs:
           fi
         # special shell script to make tty working
         shell: 'script -q /dev/null bash -e {0}'
+      - name: Upload Mac App Store package
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-app-store-pkg
+          path: target/universal-apple-darwin/release/app-store/Browsers.pkg
+          # not built without the Mac App Store secrets
+          if-no-files-found: ignore
       - name: Upload mac artifacts
         uses: actions/upload-artifact@v7
         with:

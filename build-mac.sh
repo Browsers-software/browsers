@@ -62,6 +62,40 @@ sign_app_bundle() {
     "./$target_dir/Browsers.app"
 }
 
+# Mac App Store build: a copy of the unsigned app bundle, signed with the App Store certificates
+# and provisioning profile, and packaged as a .pkg to upload to App Store Connect.
+# Needs MAC_APP_STORE_PROVISIONING_PROFILE_FILE, MAC_APP_STORE_APPLICATION_P12_FILE and
+# MAC_APP_STORE_INSTALLER_P12_FILE, with MAC_APP_STORE_*_P12_PASSWORD for the .p12 files.
+# MAC_APP_STORE_BUILD_NUMBER is the CFBundleVersion, which has to increase for each upload
+# (it is the version of the app otherwise).
+package_app_store() {
+  local app_store_dir="./$target_dir/app-store"
+  local app_dir="$app_store_dir/Browsers.app"
+  local unsigned_pkg="$app_store_dir/Browsers_unsigned.pkg"
+
+  rm -rf "${app_store_dir:?}"
+  mkdir -p "$app_store_dir"
+  cp -R "./$target_dir/Browsers.app" "$app_dir"
+  cp "$MAC_APP_STORE_PROVISIONING_PROFILE_FILE" "$app_dir/Contents/embedded.provisionprofile"
+  if [ -n "$MAC_APP_STORE_BUILD_NUMBER" ]; then
+    /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $MAC_APP_STORE_BUILD_NUMBER" "$app_dir/Contents/Info.plist"
+  fi
+
+  # Unlike Developer ID, no hardened runtime or notarization is needed,
+  # and the entitlements keep the application and team identifiers that the profile allows
+  rcodesign sign \
+    --p12-file "$MAC_APP_STORE_APPLICATION_P12_FILE" \
+    --p12-password "$MAC_APP_STORE_APPLICATION_P12_PASSWORD" \
+    --entitlements-xml-file extra/macos/Entitlements.plist \
+    "$app_dir"
+
+  productbuild --component "$app_dir" /Applications "$unsigned_pkg"
+  rcodesign sign \
+    --p12-file "$MAC_APP_STORE_INSTALLER_P12_FILE" \
+    --p12-password "$MAC_APP_STORE_INSTALLER_P12_PASSWORD" \
+    "$unsigned_pkg" "$app_store_dir/Browsers.pkg"
+}
+
 notarize_app_bundle() {
   rcodesign notary-submit \
     --api-key-path "$NOTARY_API_KEY_JSON_FILE" \
@@ -114,6 +148,10 @@ create_signatures() {
 
 build_binary
 build_app_bundle
+# only when the App Store secrets are given, so a local build doesn't need them
+if [ -n "$MAC_APP_STORE_PROVISIONING_PROFILE_FILE" ]; then
+  package_app_store
+fi
 sign_app_bundle
 notarize_app_bundle
 build_dmg
