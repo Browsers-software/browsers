@@ -181,12 +181,16 @@ pub fn forward_handler(
 }
 
 // builds the Refresh handler of the main and settings windows.
-// The main window shows a spinner until UiHandle::refresh_completed.
+// The main window, and the settings window if it is open, show a spinner until
+// UiHandle::refresh_completed.
 pub fn refresh_handler(state: &SharedState) -> impl Fn() + 'static {
     let state = state.clone();
     move || {
         let st = state.borrow();
         st.main_window.set_refreshing(true);
+        if let Some(settings) = st.settings_window.as_ref() {
+            settings.set_refreshing(true);
+        }
         let _ = st.main_sender.send(MessageToMain::Refresh);
     }
 }
@@ -538,7 +542,13 @@ impl UiHandle {
     }
 
     pub fn refresh_completed(&self) {
-        self.with_state(|state| state.borrow().main_window.set_refreshing(false));
+        self.with_state(|state| {
+            let st = state.borrow();
+            st.main_window.set_refreshing(false);
+            if let Some(settings) = st.settings_window.as_ref() {
+                settings.set_refreshing(false);
+            }
+        });
     }
 
     pub fn cleaned_url_opened(&self, info: UrlOpenInfo) {

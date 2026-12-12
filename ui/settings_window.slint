@@ -7,6 +7,7 @@ import {
     Palette,
     ComboBox,
     Slider,
+    Spinner,
 } from "std-widgets.slint";
 import { Card, DirEntry, DirectoriesList, TextSizeChoice, ThemeChoice } from "common.slint";
 import { BrowserItem, RestorableProfile } from "main_window.slint";
@@ -116,6 +117,8 @@ component SettingRow inherits VerticalLayout {
     // for a control taller than the title (the theme tiles): the title goes to the top left
     // instead of being centered next to it
     in property <bool> title-at-top: false;
+    // shows a spinner right after the title
+    in property <bool> busy: false;
     spacing: 0px;
 
     if root.divider: HorizontalLayout {
@@ -145,11 +148,24 @@ component SettingRow inherits VerticalLayout {
             // measured against System Settings at 2x: the title comes out narrower here than in
             // macOS (the same font, but macOS tracks it), so it gets a little letter spacing, and the
             // description matches macOS at 12px without any
-            Text {
-                text: root.title;
-                font-size: 13px;
-                letter-spacing: 0.25px;
-                color: Palette.foreground;
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+                // centers the spinner on the text's line box, so it isn't at the top or bottom edge
+                cross-axis-alignment: center;
+                Text {
+                    text: root.title;
+                    font-size: 13px;
+                    letter-spacing: 0.25px;
+                    color: Palette.foreground;
+                }
+
+                if root.busy: Spinner {
+                    width: 1rem;
+                    height: 1rem;
+                    indeterminate: true;
+                    accessible-label: "Rescanning";
+                }
             }
 
             if root.description != "": Text {
@@ -836,6 +852,7 @@ component RulesTab inherits VerticalLayout {
 
 component AdvancedTab inherits VerticalLayout {
     in property <[DirEntry]> directories;
+    in property <bool> refreshing;
     in property <bool> is-default-browser;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
@@ -862,6 +879,7 @@ component AdvancedTab inherits VerticalLayout {
 
         SettingRow {
             title: "Installed applications";
+            busy: root.refreshing;
             Button {
                 text: "Rescan Installed Apps";
                 clicked => { root.refresh(); }
@@ -918,6 +936,7 @@ export component SettingsWindow inherits Window {
     in property <bool> unwrap-urls;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
+    in property <bool> refreshing;
     in property <[RestorableProfile]> restorable-app-profiles;
 
     in property <ThemeChoice> theme;
@@ -1116,6 +1135,7 @@ export component SettingsWindow inherits Window {
                 }
                 if root.current-tab == SettingsTab.advanced: AdvancedTab {
                     directories: root.directories;
+                    refreshing: root.refreshing;
                     is-default-browser: root.is-default-browser;
                     wayland-activation: root.wayland-activation;
                     show-wayland-activation: root.show-wayland-activation;
