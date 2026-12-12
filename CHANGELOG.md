@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-12-12
+
 ### Changed
 
 - About window: show the CPU architecture next to the version, and link to the source code and license
@@ -525,7 +527,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.4..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.5..HEAD
+
+[1.0.5]: https://github.com/Browsers-software/browsers/releases/tag/1.0.5
 
 [1.0.4]: https://github.com/Browsers-software/browsers/releases/tag/1.0.4
 
