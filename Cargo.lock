@@ -4091,7 +4091,7 @@ dependencies = [
 [[package]]
 name = "rolling-file"
 version = "0.2.0"
-source = "git+https://github.com/browsers-software/rolling-file-rs.git?branch=browsers#a2f4d2f3909b04e3507889c3ec5e871ddcba87e8"
+source = "git+https://github.com/browsers-software/rolling-file-rs.git?branch=browsers#e464cf88fa3030e958ea175b911a6b530a9d1aba"
 
 [[package]]
 name = "rowan"
