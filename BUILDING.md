@@ -37,7 +37,7 @@ In Git Bash on Windows:
 
     ./build-windows-msi.sh
 
-This creates unsigned `target/msi/Browsers_x64.msi` and `target/msi/Browsers_arm64.msi`,
+This creates unsigned `target/universal-pc-windows-msvc/release/Browsers_x64.msi` and `Browsers_arm64.msi`,
 which install for all users.
 No extra tools are needed for packaging, see `extra/windows/msi/build-msi.ps1`.
 

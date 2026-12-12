@@ -353,7 +353,7 @@ jobs:
         run: ./build-windows-msi.sh
         shell: bash
       - name: Test install MSI package
-        run: MSYS_NO_PATHCONV=1 msiexec /i 'target\msi\Browsers_x64.msi' /qn /l*v 'target\msi\install.log'
+        run: MSYS_NO_PATHCONV=1 msiexec /i 'target\universal-pc-windows-msvc\release\Browsers_x64.msi' /qn /l*v 'target\universal-pc-windows-msvc\release\msi-install.log'
         shell: bash
       - name: Upload MSI packages
         # also after a failure, to get the install log
@@ -362,8 +362,8 @@ jobs:
         with:
           name: msi-packages
           path: |
-            target/msi/*.msi
-            target/msi/*.log
+            target/universal-pc-windows-msvc/release/*.msi
+            target/universal-pc-windows-msvc/release/msi-install.log
       - name: Build MSIX package
         env:
           MSIX_IDENTITY_NAME: ${{ secrets.MSIX_IDENTITY_NAME }}
@@ -454,6 +454,8 @@ jobs:
           name: browsers-windows-artifacts
           path: |
             target/universal-pc-windows-msvc/release/Browsers_windows.zip
+            target/universal-pc-windows-msvc/release/Browsers_x64.msi
+            target/universal-pc-windows-msvc/release/Browsers_arm64.msi
             target/universal-pc-windows-msvc/release/browsers_windows.tar.gz
             target/universal-pc-windows-msvc/release/browsers_windows.tar.gz.sha256
             target/universal-pc-windows-msvc/release/browsers_windows.tar.gz.sig
@@ -516,6 +518,8 @@ jobs:
             browsers-mac-artifacts/browsers_mac.tar.xz.sha256
             browsers-mac-artifacts/browsers_mac.tar.xz.sig
             browsers-windows-artifacts/Browsers_windows.zip
+            browsers-windows-artifacts/Browsers_x64.msi
+            browsers-windows-artifacts/Browsers_arm64.msi
             browsers-windows-artifacts/browsers_windows.tar.gz
             browsers-windows-artifacts/browsers_windows.tar.gz.sha256
             browsers-windows-artifacts/browsers_windows.tar.gz.sig

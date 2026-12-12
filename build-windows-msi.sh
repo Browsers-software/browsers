@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 
-# Builds target/msi/Browsers_x64.msi and target/msi/Browsers_arm64.msi, unsigned.
+# Builds target/universal-pc-windows-msvc/release/Browsers_x64.msi and Browsers_arm64.msi, unsigned,
+# next to the other Windows release files from build-windows.sh.
 # Run on Windows in Git Bash, packaging only uses what comes with Windows.
 
 # exit when any command fails
 set -e
 
-target_dir='target/msi'
+target_dir='target/universal-pc-windows-msvc/release'
 
 version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\).*"/\1/p' Cargo.toml | head -n 1)
 
@@ -23,7 +24,8 @@ package_arch() {
     -Out "$target_dir/Browsers_$msi_arch.msi"
 }
 
-rm -rf "${target_dir:?}"
+mkdir -p "$target_dir"
+rm -f "$target_dir/Browsers_x64.msi" "$target_dir/Browsers_arm64.msi"
 
 package_arch x86_64 x64
 package_arch aarch64 arm64
