@@ -394,8 +394,10 @@ export component MainWindow inherits Window {
                         }
                         Rectangle { horizontal-stretch: 1; }
                         if root.refreshing: Rectangle {
-                            width: root.footer-height;
+                            // wider than the options button, to keep the spinner off its dots
+                            width: root.footer-height + 1rem;
                             Spinner {
+                                x: (root.footer-height - self.width) / 2;
                                 width: 1.2rem;
                                 height: 1.2rem;
                                 indeterminate: true;
