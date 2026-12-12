@@ -2,9 +2,34 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::gui::app::{self, SharedState};
 use crate::gui::generated::{AboutWindow, DirEntry};
+#[cfg(target_os = "macos")]
+use crate::macos::macos_utils;
 use crate::paths;
+#[cfg(target_os = "windows")]
+use crate::windows::windows_utils;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+// The store the app was installed from, if any
+fn install_channel() -> Option<&'static str> {
+    #[cfg(target_os = "macos")]
+    return macos_utils::is_mac_app_store_install().then_some("Mac App Store");
+
+    #[cfg(target_os = "windows")]
+    return windows_utils::is_microsoft_store_install().then_some("Microsoft Store");
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    return None;
+}
+
+// e.g "Version 1.0.5 (x86_64)", or "Version 1.0.5 (x86_64, Microsoft Store)" for a Store install
+fn version_text() -> String {
+    let arch = std::env::consts::ARCH;
+    match install_channel() {
+        Some(channel) => format!("Version {VERSION} ({arch}, {channel})"),
+        None => format!("Version {VERSION} ({arch})"),
+    }
+}
 
 // (label, path) pairs
 pub fn directories() -> Vec<(String, String)> {
@@ -54,7 +79,7 @@ pub fn open(state: &SharedState) {
             .icons
             .load(&paths::get_app_icon_path().to_string_lossy()),
     );
-    win.set_version_text(format!("Version {} ({})", VERSION, std::env::consts::ARCH).into());
+    win.set_version_text(version_text().into());
     win.set_directories(ModelRc::new(VecModel::from(directories_entries())));
 
     state.borrow_mut().about_window = Some(win.clone_strong());

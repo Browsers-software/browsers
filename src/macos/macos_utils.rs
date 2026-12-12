@@ -185,6 +185,19 @@ pub fn get_this_app_bundle_dir() -> PathBuf {
     get_bundle_path(APP_BUNDLE_ID).unwrap_or_else(|| get_this_app_bundle_dir_fallback())
 }
 
+// Only Mac App Store installs have a receipt in the app bundle.
+// Looks at the running executable's bundle instead of the registered one, so a development
+// binary isn't mistaken for the installed app.
+pub fn is_mac_app_store_install() -> bool {
+    let Ok(exe) = std::env::current_exe().and_then(fs::canonicalize) else {
+        return false;
+    };
+    // .../Browsers.app/Contents/MacOS/browsers -> .../Browsers.app/Contents/
+    exe.ancestors()
+        .nth(2)
+        .is_some_and(|contents| contents.join("_MASReceipt/receipt").exists())
+}
+
 fn get_this_app_bundle_dir_fallback() -> PathBuf {
     // .../Browsers.app/Contents/MacOS/browsers
     let binary_file_path =
