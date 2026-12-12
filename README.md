@@ -61,6 +61,17 @@ Download for your platform
 
   - [**Browsers_windows.zip**](https://github.com/Browsers-software/browsers/releases/latest/download/Browsers_windows.zip) (x86_64 and arm64)
 
+## Attribution
+
+The user interface is implemented using [Slint](https://slint.dev), licensed under the [Slint Royalty-free License 2.0](https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md).
+
+<a href="https://slint.dev">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/MadeWithSlint-logo-light.svg">
+    <img src="docs/MadeWithSlint-logo-dark.svg" width="150" alt="Made with Slint" />
+  </picture>
+</a>
+
 ## Social
 
 * [@BrowsersTweets](https://twitter.com/BrowsersTweets) on Twitter
