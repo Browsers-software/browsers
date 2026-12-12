@@ -7,6 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- About window: show the CPU architecture next to the version, and link to the source code and license
+
+### Fixed
+
+- Log files are now rotated daily, instead of growing indefinitely
+
 ## [1.0.4] - 2026-12-08
 
 ### Added
