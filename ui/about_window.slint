@@ -1,4 +1,3 @@
-import { AboutSlint } from "std-widgets.slint";
 import { AppPalette } from "theme.slint";
 import { DirEntry, DirectoriesList } from "common.slint";
 
@@ -70,13 +69,6 @@ export component AboutWindow inherits Window {
                 directories: root.directories;
                 entry-font-size: 9px;
                 entry-color: AppPalette.text-color;
-            }
-
-            // Required attribution for Slint's Royalty-free license -
-            // see https://slint.dev/legal/licensing. Do not remove.
-            AboutSlint {
-                // its preferred size is much bigger, which the content-sized window would give it
-                height: self.min-height;
             }
         }
     }
