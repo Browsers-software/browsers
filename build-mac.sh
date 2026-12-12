@@ -49,11 +49,16 @@ build_app_bundle() {
 }
 
 sign_app_bundle() {
+  # App Sandbox entitlements
+  local entitlements_file='target/universal-apple-darwin/meta/Entitlements.plist'
+  extra/macos/make-entitlements.sh "$entitlements_file"
+
   # Sign with hardened runtime (hardened runtime is required for notarization)
   rcodesign sign \
     --p12-file "$P12_FILE" \
     --p12-password "$P12_PASSWORD" \
     --code-signature-flags runtime \
+    --entitlements-xml-file "$entitlements_file" \
     "./$target_dir/Browsers.app"
 }
 

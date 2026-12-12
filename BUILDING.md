@@ -5,6 +5,15 @@
 
     ./build-mac.sh
 
+## Try the App Sandbox
+
+To see what works in a sandboxed build, make an ad-hoc signed copy of the app bundle:
+
+    extra/macos/sandbox-test.sh target/universal-apple-darwin/release/Browsers.app
+
+This creates `target/sandbox-test/Browsers.app`, using `extra/macos/Entitlements.plist`.
+It is not for distribution.
+
 # Build Linux binary
 
 ## Setup (e.g Ubuntu)
