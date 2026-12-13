@@ -27,6 +27,14 @@ pub fn macos_get_unsandboxed_home_dir() -> PathBuf {
     macos::mac_paths::unsandboxed_home_dir().unwrap()
 }
 
+// whether this running process (us) is under the App Sandbox - not whether some other app is,
+// see has_sandbox_entitlement() below for that.
+// macOS sets APP_SANDBOX_CONTAINER_ID in the environment of every sandboxed process; this is
+// the common community-documented way to check it from within, not an entry in Apple's own docs.
+pub fn is_sandboxed() -> bool {
+    std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some()
+}
+
 // ~/Library/Containers/com.tinyspeck.slackmacgap/Data/
 pub fn macos_get_sandboxed_home_dir(app_id: &str) -> PathBuf {
     let home_dir = macos::mac_paths::unsandboxed_home_dir().unwrap();

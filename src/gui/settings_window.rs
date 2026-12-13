@@ -274,6 +274,13 @@ pub fn refresh(state: &SharedState) {
     win.set_unwrap_urls(settings.behavioral_settings.unwrap_urls);
     win.set_wayland_activation(settings.behavioral_settings.wayland_activation);
     win.set_show_wayland_activation(cfg!(target_os = "linux"));
+    let show_mac_shortcut_launcher = mac_shortcut_launcher_applies();
+    win.set_show_mac_shortcut_launcher(show_mac_shortcut_launcher);
+    // only when the row is actually shown - mac_shortcut_launcher_imported() spawns
+    // `shortcuts list`, not worth paying for on every refresh when nobody will see the result
+    win.set_mac_shortcut_launcher_imported(
+        show_mac_shortcut_launcher && mac_shortcut_launcher_imported(),
+    );
     win.set_is_default_browser(crate::utils::is_default_web_browser());
     crate::gui::ui_util::sync_vec_model(&win.get_restorable_app_profiles(), restorable_items);
     win.set_theme(theme_to_choice(settings.visual_settings.theme));
@@ -299,6 +306,33 @@ pub fn refresh(state: &SharedState) {
     );
     // rules or the default opener may have changed under the tested URL
     update_test_url_result(state, &win);
+}
+
+// whether the "launching with arguments" setting row should show at all - only matters when this
+// app is sandboxed (see macos::shortcuts_launcher)
+fn mac_shortcut_launcher_applies() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        crate::macos::macos_utils::is_sandboxed()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+// checked live (not cached in Config) each time Settings opens or refreshes - cheap, and avoids a
+// stale "imported" state after the user adds it from the confirmation screen Shortcuts shows,
+// which this can't observe directly (see shortcuts_launcher::start_import)
+fn mac_shortcut_launcher_imported() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        crate::macos::shortcuts_launcher::is_shortcut_imported()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
 }
 
 fn save_and_refresh(state: &SharedState, message: MessageToMain) {
@@ -498,6 +532,9 @@ fn wire(state: &SharedState, win: &SettingsWindow) {
     }
     win.on_set_default_browser(app::forward_handler(state, || {
         MessageToMain::SetBrowsersAsDefaultBrowser
+    }));
+    win.on_import_mac_shortcut_launcher(app::forward_handler(state, || {
+        MessageToMain::ImportMacShortcutLauncher
     }));
     win.on_refresh(app::refresh_handler(state));
 }

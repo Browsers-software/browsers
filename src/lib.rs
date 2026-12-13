@@ -142,32 +142,47 @@ impl BrowserCommon {
 
         // TODO: support BSD - https://doc.rust-lang.org/reference/conditional-compilation.html
         if cfg!(target_os = "macos") {
-            let mut cmd = Command::new("open");
-
-            let arguments = cmd.arg("-b").arg(&self.supported_app.get_app_id());
+            // the arguments the launched app's own process needs to see - profile selection,
+            // incognito, and (for apps without an apple-event URL) the URL itself
+            let mut target_args: Vec<String> = profile_args;
+            if incognito_mode && self.supported_app.supports_incognito() {
+                target_args.extend(self.supported_app.get_incognito_args().clone());
+            }
 
             if !self.supported_app.is_url_as_first_arg() {
-                // e.g Safari requires url to be as the apple event
-                arguments.arg(app_url.clone());
-            } else {
-                // no direct link between !is_url_as_first_arg,
-                // but mostly for Safari so it wont open new window
-                // and all other not special apps
-                arguments.arg("-n");
+                // e.g Safari requires url to be as the apple event, not a CLI argument - this
+                // path is unaffected by our own sandboxing (see below), it is just an "open this
+                // URL" request, same as opening any other URL
+                let mut cmd = Command::new("open");
+                cmd.arg("-b")
+                    .arg(&self.supported_app.get_app_id())
+                    .arg(app_url.clone())
+                    .arg("--args")
+                    .args(&target_args);
+                debug!("Launching: {:?}", cmd);
+                return cmd;
             }
 
-            arguments.arg("--args");
-            arguments.args(profile_args);
+            target_args.push(app_url.clone());
 
-            if incognito_mode && self.supported_app.supports_incognito() {
-                let incognito_args = self.supported_app.get_incognito_args();
-                arguments.args(incognito_args);
+            #[cfg(target_os = "macos")]
+            if crate::macos::macos_utils::is_sandboxed() {
+                // a sandboxed process spawning `open -b <id> --args ...` itself loses the
+                // arguments (macOS drops them for any app-launch a sandboxed process initiates) -
+                // route the same payload through a user-installed Shortcuts automation instead,
+                // which is not bound by our sandbox (see NOTES-macos-access.md, outside this repo)
+                return crate::macos::shortcuts_launcher::build_run_shortcut_command(
+                    self.supported_app.get_app_id(),
+                    &target_args,
+                );
             }
 
-            if self.supported_app.is_url_as_first_arg() {
-                arguments.arg(app_url.clone());
-            }
-
+            let mut cmd = Command::new("open");
+            cmd.arg("-b")
+                .arg(&self.supported_app.get_app_id())
+                .arg("-n")
+                .arg("--args")
+                .args(&target_args);
             debug!("Launching: {:?}", cmd);
             return cmd;
         } else if cfg!(target_os = "linux") {
@@ -905,6 +920,10 @@ pub fn handle_messages_to_main(
                 config.set_behavior(behavioral_config.clone());
                 app_finder.save_config(&config);
             }
+            MessageToMain::ImportMacShortcutLauncher => {
+                #[cfg(target_os = "macos")]
+                macos::shortcuts_launcher::start_import();
+            }
         }
     }
 
@@ -1127,6 +1146,10 @@ pub enum MessageToMain {
     SaveConfigDefaultOpener(Option<UIProfileAndIncognito>),
     SaveConfigUISettings(UIVisualSettings),
     SaveConfigUIBehavioralSettings(UIBehavioralSettings),
+    // macOS only: opens the bundled Shortcuts automation for the user to add, see
+    // macos::shortcuts_launcher - needed once, so profile selection and incognito mode work when
+    // this app is sandboxed.
+    ImportMacShortcutLauncher,
 }
 
 #[cfg(test)]

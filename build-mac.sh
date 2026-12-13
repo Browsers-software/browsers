@@ -37,11 +37,16 @@ build_app_bundle() {
   mkdir -p "$target_dir/Browsers.app/Contents/Resources/icons"
   mkdir -p "$target_dir/Browsers.app/Contents/Resources/icons/512x512"
   mkdir -p "$target_dir/Browsers.app/Contents/Resources/repository"
+  mkdir -p "$target_dir/Browsers.app/Contents/Resources/shortcuts"
   # FYI: extra/macos/Info.plist is copied
   #      to target/universal-apple-darwin/meta/Info.plist
   #      by build.rs (because it also sets version from Cargo.toml)
   cp target/universal-apple-darwin/meta/Info.plist target/universal-apple-darwin/release/Browsers.app/Contents/Info.plist
   cp extra/macos/icons/Browsers.icns "$target_dir/Browsers.app/Contents/Resources/Browsers.icns"
+  # Used, when this app is sandboxed, to route launching another app with arguments through a
+  # Shortcuts automation instead of a direct `open --args` call, which loses the arguments under
+  # the sandbox - see src/macos/shortcuts_launcher.rs.
+  cp resources/shortcuts/BrowsersLauncher.shortcut "$target_dir/Browsers.app/Contents/Resources/shortcuts/BrowsersLauncher.shortcut"
   cp resources/icons/512x512/software.Browsers.png "$target_dir/Browsers.app/Contents/Resources/icons/512x512/software.Browsers.png"
   cp resources/i18n/en-US/builtin.ftl "$target_dir/Browsers.app/Contents/Resources/i18n/en-US/builtin.ftl"
   cp resources/repository/application-repository.toml "$target_dir/Browsers.app/Contents/Resources/repository/application-repository.toml"

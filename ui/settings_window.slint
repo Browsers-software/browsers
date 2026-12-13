@@ -856,9 +856,12 @@ component AdvancedTab inherits VerticalLayout {
     in property <bool> is-default-browser;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
+    in property <bool> show-mac-shortcut-launcher;
+    in property <bool> mac-shortcut-launcher-imported;
     callback set-default();
     callback refresh();
     callback wayland-activation-changed(bool);
+    callback import-mac-shortcut-launcher();
 
     padding: 20px;
     alignment: start;
@@ -892,6 +895,17 @@ component AdvancedTab inherits VerticalLayout {
             Switch {
                 checked: root.wayland-activation;
                 toggled => { root.wayland-activation-changed(self.checked); }
+            }
+        }
+
+        if root.show-mac-shortcut-launcher: SettingRow {
+            title: "Launching with arguments";
+            description: root.mac-shortcut-launcher-imported
+                ? "Installed. Profile selection and incognito mode can launch browsers with the arguments they need."
+                : "Needed once, so profile selection and incognito mode can launch browsers with the arguments they need.";
+            Button {
+                text: root.mac-shortcut-launcher-imported ? "Reinstall" : "Set Up";
+                clicked => { root.import-mac-shortcut-launcher(); }
             }
         }
     }
@@ -936,6 +950,8 @@ export component SettingsWindow inherits Window {
     in property <bool> unwrap-urls;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
+    in property <bool> show-mac-shortcut-launcher;
+    in property <bool> mac-shortcut-launcher-imported;
     in property <bool> refreshing;
     in property <[RestorableProfile]> restorable-app-profiles;
 
@@ -966,6 +982,7 @@ export component SettingsWindow inherits Window {
     callback quit-on-lost-focus-changed(bool);
     callback unwrap-urls-changed(bool);
     callback wayland-activation-changed(bool);
+    callback import-mac-shortcut-launcher();
     callback restore-profile(string);
     callback theme-changed(ThemeChoice);
     callback text-size-changed(TextSizeChoice);
@@ -1139,9 +1156,12 @@ export component SettingsWindow inherits Window {
                     is-default-browser: root.is-default-browser;
                     wayland-activation: root.wayland-activation;
                     show-wayland-activation: root.show-wayland-activation;
+                    show-mac-shortcut-launcher: root.show-mac-shortcut-launcher;
+                    mac-shortcut-launcher-imported: root.mac-shortcut-launcher-imported;
                     set-default => { root.set-default-browser(); }
                     refresh => { root.refresh(); }
                     wayland-activation-changed(v) => { root.wayland-activation-changed(v); }
+                    import-mac-shortcut-launcher => { root.import-mac-shortcut-launcher(); }
                 }
             }
         }
