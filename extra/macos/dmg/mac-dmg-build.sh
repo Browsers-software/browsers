@@ -19,6 +19,7 @@ create_dmg() {
 
   cp -r $MACOS_APP_DIR $DMG_SRC_DIR/Browsers.app
   cp $DMG_FROM_DIR/.VolumeIcon.icns $DMG_SRC_DIR/.VolumeIcon.icns
+  cp $DMG_FROM_DIR/background.tiff $DMG_SRC_DIR/.background/background.tiff
 
   # Copies Finder settings (like custom background color and icon placements)
   cp $DMG_FROM_DIR/.DS_Store $DMG_SRC_DIR/.DS_Store
@@ -26,7 +27,19 @@ create_dmg() {
   ln -s /Applications $DMG_SRC_DIR/Applications
   rm -rf $DMG_SRC_DIR/.Trashes
 
-  hdiutil create -volname "Browsers" -srcfolder $DMG_SRC_DIR -ov "$MACOS_RELEASE_DIR/Browsers.dmg"
+  # The custom-icon flag on the volume root must be set on the mounted volume,
+  # because hdiutil doesn't carry it over from the source folder.
+  # Mounting with -nobrowse stops macOS from adding a .fseventsd folder to the volume.
+  RW_DMG="$DMG_SRC_DIR/../Browsers-rw.dmg"
+  hdiutil create -volname "Browsers" -srcfolder $DMG_SRC_DIR -fs HFS+ -format UDRW -ov "$RW_DMG"
+  # Use our own mount point, so a leftover "Browsers" disk can't redirect SetFile.
+  RW_MOUNT="$(mktemp -d)"
+  hdiutil attach -nobrowse -noautoopen -noverify -mountpoint "$RW_MOUNT" "$RW_DMG"
+  SetFile -a C "$RW_MOUNT"
+  hdiutil detach "$RW_MOUNT"
+  rmdir "$RW_MOUNT"
+  hdiutil convert "$RW_DMG" -format UDZO -ov -o "$MACOS_RELEASE_DIR/Browsers.dmg"
+  rm -f "$RW_DMG"
 
   # set creator of the file
   #SetFile -c icnC "$DMG_FROM_DIR/.VolumeIcon.icns"
