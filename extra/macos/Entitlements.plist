@@ -13,23 +13,58 @@
 
         <!--<key>com.apple.security.app-sandbox</key>
         <true/>
+        -->
+
+        <!-- Trailing slash allows to read whole directory.
+             We can't hardcode specific file paths, because they depend (e.g Chrome profile name, avatar name etc)
+        -->
+        <!--
         <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
         <array>
-            <string>/Library/Application Support/Firefox/profiles.ini</string>
-            <string>/Library/Application Support/Google/Chrome/Local State</string>
-            <string>/Library/Application Support/Google/Chrome Beta/Local State</string>
-            <string>/Library/Application Support/Google/Chrome Dev/Local State</string>
-            <string>/Library/Application Support/Google/Chrome Canary/Local State</string>
-            <string>/Library/Application Support/Chromium/Local State</string>
-            <string>/Library/Application Support/AVAST Software/Browser/Local State</string>
-            <string>/Library/Application Support/Coccoc/Local State</string>
-            <string>/Library/Application Support/360Chrome/Local State</string>
-            <string>/Library/Application Support/Yandex/YandexBrowser/Local State</string>
-            <string>/Library/Application Support/Microsoft Edge/Local State</string>
-            <string>/Library/Application Support/BraveSoftware/Brave-Browser/Local State</string>
-            <string>/Library/Application Support/BraveSoftware/Brave-Browser-Beta/Local State</string>
-            <string>/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/Local State</string>
-            <string>/Library/Application Support/Vivaldi/Local State</string>
-        </array>-->
+            <string>/Library/Application Support/360Chrome/</string>
+            <string>/Library/Application Support/AVAST Software/Browser/</string>
+            <string>/Library/Application Support/Aloha/</string>
+            <string>/Library/Application Support/Basilisk/</string>
+            <string>/Library/Application Support/BraveSoftware/Brave-Browser-Beta/</string>
+            <string>/Library/Application Support/BraveSoftware/Brave-Browser-Nightly/</string>
+            <string>/Library/Application Support/BraveSoftware/Brave-Browser/</string>
+            <string>/Library/Application Support/BraveSoftware/Brave-Origin-Beta/</string>
+            <string>/Library/Application Support/BraveSoftware/Brave-Origin-Nightly/</string>
+            <string>/Library/Application Support/BraveSoftware/Brave-Origin/</string>
+            <string>/Library/Application Support/Chromium/</string>
+            <string>/Library/Application Support/Coccoc/</string>
+            <string>/Library/Application Support/Comet/</string>
+            <string>/Library/Application Support/Firefox/</string>
+            <string>/Library/Application Support/Floorp/</string>
+            <string>/Library/Application Support/Google/Chrome Beta/</string>
+            <string>/Library/Application Support/Google/Chrome Canary/</string>
+            <string>/Library/Application Support/Google/Chrome Dev/</string>
+            <string>/Library/Application Support/Google/Chrome/</string>
+            <string>/Library/Application Support/Iridium/</string>
+            <string>/Library/Application Support/LibreWolf/</string>
+            <string>/Library/Application Support/Microsoft Edge Beta/</string>
+            <string>/Library/Application Support/Microsoft Edge Canary/</string>
+            <string>/Library/Application Support/Microsoft Edge Dev/</string>
+            <string>/Library/Application Support/Microsoft Edge/</string>
+            <string>/Library/Application Support/MullvadBrowser/</string>
+            <string>/Library/Application Support/Naver/Whale/</string>
+            <string>/Library/Application Support/Pale Moon/</string>
+            <string>/Library/Application Support/Sidekick/</string>
+            <string>/Library/Application Support/Slack/</string>
+            <string>/Library/Application Support/Slimjet/</string>
+            <string>/Library/Application Support/TorBrowser-Data/Browser/</string>
+            <string>/Library/Application Support/Vivaldi Snapshot/</string>
+            <string>/Library/Application Support/Vivaldi/</string>
+            <string>/Library/Application Support/Waterfox/</string>
+            <string>/Library/Application Support/WaveboxApp/</string>
+            <string>/Library/Application Support/Whist/Whist-Browser/</string>
+            <string>/Library/Application Support/Yandex/YandexBrowser/</string>
+            <string>/Library/Application Support/Zoho/Ulaa/</string>
+            <string>/Library/Application Support/com.openai.atlas/browser-data/host/</string>
+            <string>/Library/Application Support/net.imput.helium/</string>
+            <string>/Library/Application Support/zen/</string>
+            <string>/Library/Containers/com.tinyspeck.slackmacgap/</string>
+        </array>
+        -->
     </dict>
 </plist>
