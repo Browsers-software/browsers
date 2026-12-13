@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-12-13
+
 ### Added
 
 - Supports Ladybird private windows now that Ladybird supports it
@@ -531,7 +533,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.5..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.6..HEAD
+
+[1.0.6]: https://github.com/Browsers-software/browsers/releases/tag/1.0.6
 
 [1.0.5]: https://github.com/Browsers-software/browsers/releases/tag/1.0.5
 
