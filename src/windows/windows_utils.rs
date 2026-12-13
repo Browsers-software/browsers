@@ -1,8 +1,9 @@
 use std::{
     collections::HashSet,
-    ffi::CString,
+    ffi::OsStr,
     fs,
     mem::{self, MaybeUninit},
+    os::windows::ffi::OsStrExt,
     path::{Path, PathBuf},
     ptr::{self, null_mut},
 };
@@ -15,19 +16,19 @@ use windows::System::Launcher;
 use windows::Win32::UI::Shell::{ASSOCF_IS_PROTOCOL, ASSOCSTR_APPID, AssocQueryStringW};
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
-use winapi::shared::windef::{HBITMAP, HDC, HICON, HMONITOR, HWND, POINT};
+use winapi::shared::windef::{HBITMAP, HICON, HMONITOR, POINT};
 use winapi::um::winuser::{
-    GetCursorPos, GetDC, GetIconInfo, GetMonitorInfoW, ICONINFO, MONITOR_DEFAULTTONEAREST,
-    MONITORINFO, MonitorFromPoint, ReleaseDC,
+    DestroyIcon, GetCursorPos, GetIconInfo, GetMonitorInfoW, ICONINFO, MONITOR_DEFAULTTONEAREST,
+    MONITORINFO, MonitorFromPoint,
 };
 use winapi::{
     shared::{
-        minwindef::{HINSTANCE, INT, LPVOID, UINT},
-        ntdef::{LPCSTR, VOID},
+        minwindef::LPVOID,
+        ntdef::VOID,
     },
     um::{
-        shellapi::{ExtractIconA, ExtractIconExA},
-        wingdi::{BITMAP, BITMAPINFOHEADER, DeleteObject, GetBitmapBits, GetObjectW},
+        shellapi::ExtractIconExW,
+        wingdi::{BITMAP, DeleteObject, GetBitmapBits, GetObjectW},
     },
 };
 
@@ -351,9 +352,15 @@ impl OsHelper {
         let full_stored_icon_path = icons_root_dir.join(icon_filename);
         let icon_path_str = full_stored_icon_path.display().to_string();
 
-        /*if let Some(icon_path) = app_info.icon_path {
-            create_icon_for_app(icon_path.as_str(), icon_path_str.as_str())
-        }*/
+        if let Some(icon_path) = app_info.icon_path {
+            // The icon is only cosmetic, so whatever goes wrong there must not take the app down
+            let result = std::panic::catch_unwind(|| {
+                create_icon_for_app(icon_path.as_str(), icon_path_str.as_str())
+            });
+            if result.is_err() {
+                warn!("Creating the icon for '{}' panicked", app_id);
+            }
+        }
 
         // "C:\Users\Browsers\AppData\Local\Programs\WorkFlowy\WorkFlowy.exe" "%1"
         // "C:\Users\Browsers\AppData\Roaming\Spotify\Spotify.exe" --protocol-uri="%1"
@@ -416,64 +423,45 @@ fn remove_quotes(binary_path: &str) -> &str {
 pub fn create_icon_for_app(full_path_and_index: &str, icon_path: &str) {
     // e.g `C:\Program Files (x86)\Google\Chrome\Application\chrome.exe,0`
     //  or `"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",0`
-    let split: Vec<&str> = full_path_and_index.split(",").collect();
-    let path = split[0].trim();
-    let path = remove_quotes(path);
-
-    let index_str = split[1].trim();
-    let icon_index = index_str.parse::<i32>().unwrap();
+    // The index is optional, e.g `C:\Program Files\Foo\foo.exe`, which means the first icon.
+    // Only the part after the last comma can be the index, as folder names can have commas too.
+    let (path, icon_index) = full_path_and_index
+        .rsplit_once(',')
+        .and_then(|(path, index)| Some((path, index.trim().parse::<i32>().ok()?)))
+        .unwrap_or((full_path_and_index, 0));
+    let path = remove_quotes(path.trim());
+    // DefaultIcon is often REG_EXPAND_SZ, e.g `%ProgramFiles%\Internet Explorer\iexplore.exe,0`
+    let path = expand_env_vars(path);
+    let path = path.as_str();
 
     info!("Icon Path: '{}', index: {}", path, icon_index);
-    // We could be (todo) certain that our string doesn't have 0 bytes in the middle,
-    // so we can .expect()
-    let c_to_print = CString::new(path).expect("CString::new failed");
-    let a = c_to_print.as_ptr();
-    let ok = a.cast::<LPCSTR>();
+    // UTF-16 and the W function, so paths with non-ASCII characters work (e.g. a user name with ü)
+    let wide_path: Vec<u16> = OsStr::new(path)
+        .encode_wide()
+        .chain(std::iter::once(0))
+        .collect();
 
     unsafe {
-        //let h_inst= "ok"; // hInst HINSTANCE
-        //let exe_file_path = "ok"; // pszExeFileName LPCSTR
-        //let icon_index = 0; // nIconIndex UINT
-        // TODO
-        // https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-extracticona
-        let hicon: HICON = ExtractIconA(0 as HINSTANCE, ok as LPCSTR, icon_index as UINT);
-
-        //let mut large: *mut HICON = HICON
+        // https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-extracticonexw
+        // large has room for exactly one icon, so ask for exactly one
         let mut large: HICON = ptr::null_mut();
-        let array_pointer: *mut HICON = &mut large;
-
-        //array_pointer: *const libc::int32_t,
-        //array_pointer as *const i32
-
-        let ret = ExtractIconExA(
-            ok as LPCSTR,
-            icon_index as INT,
-            array_pointer,
+        let ret = ExtractIconExW(
+            wide_path.as_ptr(),
+            icon_index,
+            &mut large,
             null_mut(),
-            3 as UINT,
+            1,
         );
-
-        /*SHDefExtractIcon(
-            ok as LPCSTR,
-            icon_index as INT,
-            0 as UINT,
-            array_pointer,
-            null_mut(),
-            48,
-        );*/
-
-        // &mut pnt as LPPOINT
-
-        // TODO: destroy icon
-
-        let total = ret as usize;
         info!("ret is {}", ret);
 
-        //let a = *array_pointer;
-        let b = std::slice::from_raw_parts(array_pointer, total);
-        let c_maybe = b.get(0);
-        if let Some(c) = c_maybe {
-            let image_buffer = convert_icon_to_image(*c);
+        if ret == 1 && !large.is_null() {
+            let image_buffer = convert_icon_to_image(large);
+            // the icon is ours to destroy, ExtractIconExW only creates it
+            DestroyIcon(large);
+            let Some(image_buffer) = image_buffer else {
+                warn!("Could not convert icon of '{}' to an image", path);
+                return;
+            };
             let result = image_buffer.save_with_format(icon_path, ImageFormat::Png);
             if result.is_err() {
                 warn!("Could not save image to {}", icon_path);
@@ -482,76 +470,117 @@ pub fn create_icon_for_app(full_path_and_index: &str, icon_path: &str) {
     }
 }
 
+// Expands %NAME% like ExpandEnvironmentStringsW does, leaving unknown variables as they are
+fn expand_env_vars(value: &str) -> String {
+    let mut result = String::with_capacity(value.len());
+    let mut rest = value;
+    while let Some(start) = rest.find('%') {
+        result.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        match after.find('%') {
+            Some(end) => match std::env::var(&after[..end]) {
+                Ok(expanded) => {
+                    result.push_str(&expanded);
+                    rest = &after[end + 1..];
+                }
+                Err(_) => {
+                    // not a variable, so the first % is just a character
+                    result.push('%');
+                    rest = after;
+                }
+            },
+            None => {
+                result.push('%');
+                rest = after;
+            }
+        }
+    }
+    result.push_str(rest);
+    result
+}
+
+// Icons that predate the alpha channel have 0 in every alpha byte, which would make them invisible.
+// (The transparent corners of such icons come out black, as the mask is not applied.)
+fn make_opaque_if_no_alpha(bgra: &mut [u8]) {
+    if bgra.chunks_exact(4).all(|pixel| pixel[3] == 0) {
+        for pixel in bgra.chunks_exact_mut(4) {
+            pixel[3] = 255;
+        }
+    }
+}
+
 // from https://users.rust-lang.org/t/how-to-convert-hicon-to-png/90975/15
-unsafe fn convert_icon_to_image(icon: HICON) -> RgbaImage {
-    let bitmap_size_i32 = i32::try_from(mem::size_of::<BITMAP>()).unwrap();
-    let biheader_size_u32 = u32::try_from(mem::size_of::<BITMAPINFOHEADER>()).unwrap();
+unsafe fn convert_icon_to_image(icon: HICON) -> Option<RgbaImage> {
     let mut info = ICONINFO {
         fIcon: 0,
         xHotspot: 0,
         yHotspot: 0,
-        hbmMask: std::mem::size_of::<HBITMAP>() as HBITMAP,
-        hbmColor: std::mem::size_of::<HBITMAP>() as HBITMAP,
+        hbmMask: ptr::null_mut(),
+        hbmColor: ptr::null_mut(),
     };
-    GetIconInfo(icon, &mut info);
+    if GetIconInfo(icon, &mut info) == 0 {
+        warn!("GetIconInfo failed");
+        return None;
+    }
 
-    DeleteObject(info.hbmMask as *mut VOID);
+    // GetIconInfo creates both bitmaps, and they are ours to delete
+    if !info.hbmMask.is_null() {
+        DeleteObject(info.hbmMask as *mut VOID);
+    }
+    if info.hbmColor.is_null() {
+        // monochrome icons have no color bitmap
+        warn!("icon has no color bitmap");
+        return None;
+    }
+
+    let image = color_bitmap_to_image(info.hbmColor);
+    DeleteObject(info.hbmColor as *mut VOID);
+    image
+}
+
+unsafe fn color_bitmap_to_image(hbm_color: HBITMAP) -> Option<RgbaImage> {
+    let bitmap_size_i32 = mem::size_of::<BITMAP>() as i32;
     let mut bitmap: MaybeUninit<BITMAP> = MaybeUninit::uninit();
 
     let result = GetObjectW(
-        info.hbmColor as *mut VOID,
+        hbm_color as *mut VOID,
         bitmap_size_i32,
         bitmap.as_mut_ptr() as *mut VOID,
     );
-
-    assert!(result == bitmap_size_i32);
+    if result != bitmap_size_i32 {
+        warn!("GetObjectW failed");
+        return None;
+    }
     let bitmap = bitmap.assume_init_ref();
 
     info!(
-        "width_usize={}, height_usize={}",
-        bitmap.bmWidth, bitmap.bmHeight
+        "width_usize={}, height_usize={}, bits_per_pixel={}",
+        bitmap.bmWidth, bitmap.bmHeight, bitmap.bmBitsPixel
     );
 
-    let width_u32 = u32::try_from(bitmap.bmWidth).unwrap();
-    let height_u32 = u32::try_from(bitmap.bmHeight).unwrap();
-    let width_usize = usize::try_from(bitmap.bmWidth).unwrap();
-    let height_usize = usize::try_from(bitmap.bmHeight).unwrap();
+    // the pixels below are read as 4 bytes each (BGRA)
+    if bitmap.bmBitsPixel != 32 {
+        warn!("icon is not 32 bits per pixel: {}", bitmap.bmBitsPixel);
+        return None;
+    }
 
-    let buf_size = width_usize
-        .checked_mul(height_usize)
-        .and_then(|size| size.checked_mul(4))
-        .unwrap();
-    let mut buf: Vec<u8> = Vec::with_capacity(buf_size);
-
-    let dc: HDC = GetDC(0 as HWND);
-    assert!(dc != (0 as HDC));
-
-    let _bitmap_info = BITMAPINFOHEADER {
-        biSize: biheader_size_u32,
-        biWidth: bitmap.bmWidth,
-        biHeight: -bitmap.bmHeight.abs(),
-        biPlanes: 1,
-        biBitCount: 32,
-        biCompression: winapi::um::wingdi::BI_RGB,
-        biSizeImage: 0,
-        biXPelsPerMeter: 0,
-        biYPelsPerMeter: 0,
-        biClrUsed: 0,
-        biClrImportant: 0,
-    };
+    let width = u32::try_from(bitmap.bmWidth).ok()?;
+    let height = u32::try_from(bitmap.bmHeight).ok()?;
+    let buf_size = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
 
     let mut bmp: Vec<u8> = vec![0; buf_size];
-    let _mr_right = GetBitmapBits(info.hbmColor, buf_size as i32, bmp.as_mut_ptr() as LPVOID);
-    buf.set_len(bmp.capacity());
-    let result = ReleaseDC(0 as HWND, dc);
-    assert_eq!(result, 1);
-    DeleteObject(info.hbmColor as *mut VOID);
+    let copied = GetBitmapBits(hbm_color, buf_size as i32, bmp.as_mut_ptr() as LPVOID);
+    if copied as usize != buf_size {
+        warn!("GetBitmapBits copied {} bytes, expected {}", copied, buf_size);
+        return None;
+    }
 
     for chunk in bmp.chunks_exact_mut(4) {
         let [b, _, r, _] = chunk else { unreachable!() };
         mem::swap(b, r);
     }
-    RgbaImage::from_vec(width_u32, height_u32, bmp).unwrap()
+    make_opaque_if_no_alpha(&mut bmp);
+    RgbaImage::from_vec(width, height, bmp)
 }
 
 // PATHS
