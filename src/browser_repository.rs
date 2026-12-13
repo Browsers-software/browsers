@@ -568,8 +568,9 @@ impl SupportedAppRepository {
             profile_args_fn: |profile_cli_arg_value| {
                 vec!["--profile".to_string(), profile_cli_arg_value.to_string()]
             },
-            // Ladybird has no command line option for private windows
-            incognito_args: vec![],
+            // `--private` only works together with `--new-window`
+            // https://github.com/LadybirdBrowser/ladybird/pull/15352
+            incognito_args: vec!["--new-window".to_string(), "--private".to_string()],
             url_transform_fn: |_, url| url.to_string(),
             url_as_first_arg: true,
         }

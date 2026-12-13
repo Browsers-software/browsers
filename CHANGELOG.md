@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Supports Ladybird private windows now that Ladybird supports it
+
 ## [1.0.5] - 2026-12-12
 
 ### Changed
