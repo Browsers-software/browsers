@@ -65,6 +65,7 @@ struct AppConfig {
     id: String,
     config_dir_relative: String,
     snap_id: Option<String>,
+    flatpak: bool,
 }
 
 impl Default for AppConfig {
@@ -75,6 +76,7 @@ impl Default for AppConfig {
             id: "".to_string(),
             config_dir_relative: "".to_string(),
             snap_id: None,
+            flatpak: false,
         }
     }
 }
@@ -248,9 +250,12 @@ impl SupportedAppRepository {
                 Self::create_generic_app(app_config.os, app_id, restricted_domain_patterns)
             }
             AppKind::CHROMIUM => match app_config.os {
-                AppOS::LINUX => {
-                    self.create_chromium_based_linux(app_id, linux_snap_id, config_dir_relative)
-                }
+                AppOS::LINUX => self.create_chromium_based_linux(
+                    app_id,
+                    linux_snap_id,
+                    config_dir_relative,
+                    app_config.flatpak,
+                ),
                 AppOS::MAC => self.create_chromium_based_mac(app_id, config_dir_relative),
                 AppOS::WINDOWS => self.create_chromium_based_windows(app_id, config_dir_relative),
             },
@@ -449,11 +454,19 @@ impl SupportedAppRepository {
         linux_desktop_id: &str,
         linux_snap_id: &str,
         linux_config_dir_relative: &str,
+        flatpak: bool,
     ) -> SupportedApp {
-        let app_config_dir = AppConfigDir::new_linux(
-            self.chromium_user_dir_base.clone(),
-            PathBuf::from(linux_config_dir_relative),
-        );
+        let config_root = if flatpak {
+            dirs::home_dir()
+                .unwrap()
+                .join(".var/app")
+                .join(linux_desktop_id)
+                .join("config")
+        } else {
+            self.chromium_user_dir_base.clone()
+        };
+        let app_config_dir =
+            AppConfigDir::new_linux(config_root, PathBuf::from(linux_config_dir_relative));
 
         let snap_app_config_dir_absolute =
             self.snap_config_dir_absolute_path(linux_snap_id, linux_config_dir_relative);
