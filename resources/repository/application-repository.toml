@@ -26,6 +26,13 @@ kind = "CHROMIUM"
 os = "LINUX"
 
 [[apps]]
+id = "com.google.Chrome"
+config_dir_relative = "google-chrome"
+flatpak = true
+kind = "CHROMIUM"
+os = "LINUX"
+
+[[apps]]
 id = "Google Chrome"
 config_dir_relative = "Google/Chrome/User Data"
 kind = "CHROMIUM"
