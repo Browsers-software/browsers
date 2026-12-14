@@ -175,22 +175,15 @@ impl BrowserCommon {
                 .iter()
                 .any(|arg| arg.eq_ignore_ascii_case("%u"));
 
-            let arguments = if has_url_placeholder {
-                replace_url_placeholder(command_arguments, app_url.as_str())
+            let incognito_args: &[String] = if incognito_mode {
+                self.supported_app.get_incognito_args()
             } else {
-                command_arguments.to_vec()
+                &[]
             };
+            let arguments =
+                linux_command_arguments(command_arguments, incognito_args, app_url.as_str());
 
             let mut cmd = Command::new(main_command.to_string());
-
-            // this might mess up the command,
-            // if `main_command` is not yet the actual program that takes the incognito argument;
-            // that's because the actual program might be in `arguments` (depends what's in the .desktop file)
-            if incognito_mode && self.supported_app.supports_incognito() {
-                let incognito_args = self.supported_app.get_incognito_args();
-                cmd.args(incognito_args);
-            }
-
             cmd.args(arguments);
             cmd.args(profile_args);
 
@@ -216,6 +209,25 @@ impl BrowserCommon {
 
         unimplemented!("platform is not supported yet");
     }
+}
+
+// the arguments from the .desktop file, with the URL and incognito arguments filled in
+fn linux_command_arguments(
+    command_arguments: &[String],
+    incognito_args: &[String],
+    app_url: &str,
+) -> Vec<String> {
+    let mut arguments = replace_url_placeholder(command_arguments, app_url);
+
+    // Right before the URL (or `--`, after which nothing is read as an option),
+    // because the first words can belong to a wrapper, e.g. `flatpak run` or `env`.
+    let position = command_arguments
+        .iter()
+        .position(|arg| arg == "--" || arg == "@@u" || arg.eq_ignore_ascii_case("%u"))
+        .unwrap_or(arguments.len());
+    arguments.splice(position..position, incognito_args.iter().cloned());
+
+    return arguments;
 }
 
 fn replace_url_placeholder(command_arguments: &[String], app_url: &str) -> Vec<String> {
@@ -1152,6 +1164,29 @@ mod tests {
             profile_restricted_url_patterns: Vec::new(),
         };
         CommonBrowserProfile::new(&installed_profile, Arc::new(app))
+    }
+
+    #[test]
+    fn incognito_argument_goes_right_before_the_url() {
+        let split = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+        let cases = [
+            ("%U", "--incognito URL"),
+            ("-- %U", "--incognito -- URL"),
+            (
+                "run --command=/app/bin/chrome --file-forwarding com.google.Chrome @@u %U @@",
+                "run --command=/app/bin/chrome --file-forwarding com.google.Chrome --incognito @@u URL @@",
+            ),
+            (
+                "X=1 /snap/bin/chromium %U",
+                "X=1 /snap/bin/chromium --incognito URL",
+            ),
+            ("run com.google.Chrome", "run com.google.Chrome --incognito"),
+        ];
+        for (command_arguments, expected) in cases {
+            let arguments =
+                linux_command_arguments(&split(command_arguments), &split("--incognito"), "URL");
+            assert_eq!(arguments, split(expected));
+        }
     }
 
     fn profiles() -> VisibleAndHiddenProfiles {
