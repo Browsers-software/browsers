@@ -7,6 +7,14 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Linux: Show Google Chrome profiles when Chrome is installed with Flatpak
+
+### Fixed
+
+- Windows: Show app icons again
+
 ## [1.0.7] - 2026-12-13
 
 ### Changed
