@@ -9,7 +9,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- Linux: Show Google Chrome profiles when Chrome is installed with Flatpak
+- Linux: Show Google Chrome profiles when Chrome is installed with Flatpak. Thanks to @arjan for contribution #447
 
 ### Fixed
 
