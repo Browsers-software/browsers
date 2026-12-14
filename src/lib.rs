@@ -171,26 +171,19 @@ impl BrowserCommon {
             debug!("Launching: {:?}", cmd);
             return cmd;
         } else if cfg!(target_os = "linux") {
-            let has_url_placeholder = command_arguments
-                .iter()
-                .any(|arg| arg.eq_ignore_ascii_case("%u"));
-
             let incognito_args: &[String] = if incognito_mode {
                 self.supported_app.get_incognito_args()
             } else {
                 &[]
             };
-            let arguments =
-                linux_command_arguments(command_arguments, incognito_args, app_url.as_str());
 
             let mut cmd = Command::new(main_command.to_string());
-            cmd.args(arguments);
-            cmd.args(profile_args);
-
-            // Non-browser apps don't have the placeholder
-            if !has_url_placeholder {
-                cmd.arg(app_url);
-            }
+            cmd.args(linux_command_arguments(
+                command_arguments,
+                incognito_args,
+                &profile_args,
+                app_url.as_str(),
+            ));
 
             return cmd;
         } else if cfg!(target_os = "windows") {
@@ -211,10 +204,11 @@ impl BrowserCommon {
     }
 }
 
-// the arguments from the .desktop file, with the URL and incognito arguments filled in
+// the arguments from the .desktop file, with the URL, incognito and profile arguments filled in
 fn linux_command_arguments(
     command_arguments: &[String],
     incognito_args: &[String],
+    profile_args: &[String],
     app_url: &str,
 ) -> Vec<String> {
     let mut arguments = replace_url_placeholder(command_arguments, app_url);
@@ -226,6 +220,15 @@ fn linux_command_arguments(
         .position(|arg| arg == "--" || arg == "@@u" || arg.eq_ignore_ascii_case("%u"))
         .unwrap_or(arguments.len());
     arguments.splice(position..position, incognito_args.iter().cloned());
+    arguments.extend_from_slice(profile_args);
+
+    // Non-browser apps don't have the placeholder
+    let has_url_placeholder = command_arguments
+        .iter()
+        .any(|arg| arg.eq_ignore_ascii_case("%u"));
+    if !has_url_placeholder {
+        arguments.push(app_url.to_string());
+    }
 
     return arguments;
 }
@@ -1167,24 +1170,41 @@ mod tests {
     }
 
     #[test]
-    fn incognito_argument_goes_right_before_the_url() {
-        let split = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
+    fn linux_arguments_have_url_incognito_and_profile_in_place() {
+        let split = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
+        // .desktop arguments, incognito arguments, expected result
         let cases = [
-            ("%U", "--incognito URL"),
-            ("-- %U", "--incognito -- URL"),
+            ("%U", "", "URL --profile"),
+            ("%U", "--incognito", "--incognito URL --profile"),
+            ("-- %U", "--incognito", "--incognito -- URL --profile"),
             (
-                "run --command=/app/bin/chrome --file-forwarding com.google.Chrome @@u %U @@",
-                "run --command=/app/bin/chrome --file-forwarding com.google.Chrome --incognito @@u URL @@",
+                "run com.google.Chrome @@u %U @@",
+                "--incognito",
+                "run com.google.Chrome --incognito @@u URL @@ --profile",
             ),
             (
                 "X=1 /snap/bin/chromium %U",
-                "X=1 /snap/bin/chromium --incognito URL",
+                "--incognito",
+                "X=1 /snap/bin/chromium --incognito URL --profile",
             ),
-            ("run com.google.Chrome", "run com.google.Chrome --incognito"),
+            (
+                "--new-window %u",
+                "--private-window",
+                "--new-window --private-window URL --profile",
+            ),
+            (
+                "run com.google.Chrome",
+                "--incognito",
+                "run com.google.Chrome --incognito --profile URL",
+            ),
         ];
-        for (command_arguments, expected) in cases {
-            let arguments =
-                linux_command_arguments(&split(command_arguments), &split("--incognito"), "URL");
+        for (command_arguments, incognito_args, expected) in cases {
+            let arguments = linux_command_arguments(
+                &split(command_arguments),
+                &split(incognito_args),
+                &split("--profile"),
+                "URL",
+            );
             assert_eq!(arguments, split(expected));
         }
     }
