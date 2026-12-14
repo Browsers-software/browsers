@@ -7,6 +7,8 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-15
+
 ### Added
 
 - Linux: Show Google Chrome profiles when Chrome is installed with Flatpak. Thanks to @arjan for contribution #447
@@ -14,6 +16,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - Windows: Show app icons again
+- Linux: Fix opening links in incognito with Flatpak and Snap apps
 
 ## [1.0.7] - 2026-12-13
 
@@ -547,7 +550,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.7..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.8..HEAD
+
+[1.0.8]: https://github.com/Browsers-software/browsers/releases/tag/1.0.8
 
 [1.0.7]: https://github.com/Browsers-software/browsers/releases/tag/1.0.7
 
