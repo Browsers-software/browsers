@@ -43,6 +43,11 @@ fn packaged_app_id() -> Option<String> {
     app_id.ok().map(|id| id.to_string_lossy())
 }
 
+// The MSIX package is only distributed through the Microsoft Store
+pub fn is_microsoft_store_install() -> bool {
+    packaged_app_id().is_some()
+}
+
 // AppUserModelId of the app which currently opens links of the given scheme
 fn default_app_id_for_scheme(scheme: &str) -> Option<String> {
     let mut buf = [0u16; 256];
