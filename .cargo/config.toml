@@ -15,3 +15,8 @@ rustflags = ["-C", "target-feature=+crt-static"]
 # Switched off for now. To skip it once when switched on, see BUILDING.md.
 #[registry]
 #global-min-publish-age = "7 days"
+
+# aws-lc (the cryptography of the update check) needs NASM on Windows x86_64.
+# Lets it use the prebuilt object files it ships with when NASM is not installed.
+[env]
+AWS_LC_SYS_PREBUILT_NASM = "1"
