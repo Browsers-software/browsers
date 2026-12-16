@@ -1,0 +1,57 @@
+{
+  "signed": {
+    "_type": "root",
+    "spec_version": "1.0.0",
+    "consistent_snapshot": true,
+    "version": 1,
+    "expires": "2027-12-15T20:00:02Z",
+    "keys": {
+      "8a1ff104b20964c25ed87c536a9b209f0299ac390a2174d4bd362e7c4e0cca97": {
+        "keytype": "rsa",
+        "keyval": {
+          "public": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA0ruzSAPqPl0o0qNTHJo5\n2vbP/3Rz1JiQMZ2GJ2ZhJQBUPGPkoLjQmlpZXZrv2S5gL2lZmtJh+HGGtkhATKOQ\nzSLC3HenVyI6vKznmSwc+qJ2PKYs5ao1D7wgkvJIpj3zhBH6FPzvnzslE1Lrd6HI\nXlJQUIYmqJkck+IQSMQqMyW+CNJQBWC+JMpOoFPsuqzjeS1AsJHcaeW9E4OMyxOt\nvRSQJ/hJFJcwav4RQE+R8B4T8/B5UApspU2TJcv/NMXxRox3MHVbHQYGa2VnQtSS\npY/eaovjfbowNXeV3ymT0fuciUTo2iqLoZbGBgB38pSPcuHcgrHb/2cxHds+uxl7\nP5xj/v/xqtDFm61oPQgd0O77I3rStbhnLDuGkE7Q7TzCr3kOGstVf22I92cFR336\n9zpUi4B54CdrCcdYYvGxMXCvaqIvDrK74XYEIXQwhowfMNIt13IchHFZVA/ErZzi\naOdKV7rwAm/EWlNRyqX+Zh9MtevhcXeOZ9/ooFfHufen1UqJ83MOQr4ifhITN3qv\nVC8lw6cahtQW62M9NgF1Gj9uR/NcPWHHzQGzKylksTALAa7d9GeBgJqUAnQof4Lf\naRzvRV3Q+uvoeOIUqjNoJljJEkaU48D9zao1ASdekXF9sOM/PcvBmeGx4BnRPDvK\npoKowYV4gRaka90Xrlx+PMUCAwEAAQ==\n-----END PUBLIC KEY-----"
+        },
+        "scheme": "rsassa-pss-sha256"
+      },
+      "bedc2e95eb71d280ef1045c5de32a24b2c79b58634ec01d37ca9d89eedf02b21": {
+        "keytype": "rsa",
+        "keyval": {
+          "public": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAsPlsdyilGbIfCISx4HDQ\nAQKndMYTVWiUsQQN8MKDx5dFNpSSO5rrvUDaObSE3M+OlyAzGEmLXU+SGkv8+iyB\nBHgBxbqprn0JWSYkLQL4lUgTqOe3eLHYsPwkEW8QGblreUpz7/Iuh5y1XiwMdbce\nogrZ1gXz7t7opWbSEgbgMDeW6uM3O7O9vSDJ6Hu676GTnSREkbL+iUyABIUPQFo6\nj4JtMwBsBtVAZHF5ElYkEL+8aZn0ylzHqmpmD5jLI7L3k0knA0N9Qc4oYu+5A/KL\nREogv/gQT5FAoktU/AYw0hq7EpEwN7ZuHYOEzV76+xJTS4Ngd50C2rXEq44avDmy\nm1Gj1i+5OnRnA4ig5gS9fpE7emIkbf4BZ82UtjXLta6t8xv5BBTi7e0/JkKOPgmS\nLvdZvaoXSlSOGJVlV1KNqx18ts1Te4kd+Tk3Cldu7/SnvpKYZlGoreiaYcnnLB7p\nWbnq6FvhWKXWiV5PtuycTNoD/FB8vD4nZ5U8YJDZvTQxpyM53trnLoaV7DlUrK6B\n3zLYiZHQWmK6lWSqAyB73voeJCFKDzEiZW109jYYuKQAT6r7Wujn031j8ma7Xgpa\nYT2CGml6CgwUFBf6+HMba3w/3AHpVHkFN5WsWoNBm5qjLRtXBSsE5We8lVZNuGW3\nvcCqbauddHoRgAeVAIpkAaECAwEAAQ==\n-----END PUBLIC KEY-----"
+        },
+        "scheme": "rsassa-pss-sha256"
+      }
+    },
+    "roles": {
+      "root": {
+        "keyids": [
+          "bedc2e95eb71d280ef1045c5de32a24b2c79b58634ec01d37ca9d89eedf02b21"
+        ],
+        "threshold": 1
+      },
+      "timestamp": {
+        "keyids": [
+          "8a1ff104b20964c25ed87c536a9b209f0299ac390a2174d4bd362e7c4e0cca97"
+        ],
+        "threshold": 1
+      },
+      "targets": {
+        "keyids": [
+          "8a1ff104b20964c25ed87c536a9b209f0299ac390a2174d4bd362e7c4e0cca97"
+        ],
+        "threshold": 1
+      },
+      "snapshot": {
+        "keyids": [
+          "8a1ff104b20964c25ed87c536a9b209f0299ac390a2174d4bd362e7c4e0cca97"
+        ],
+        "threshold": 1
+      }
+    }
+  },
+  "signatures": [
+    {
+      "keyid": "bedc2e95eb71d280ef1045c5de32a24b2c79b58634ec01d37ca9d89eedf02b21",
+      "sig": "895231ddf71c9f4fb8073779a992a413c50a3bb5dd8581b01b8c898c2459fd6064e084030723c7dcfeb89cfd22f38ece3536935e5c18d00d151d522a3b35be92819ae285d835473c9e114f877f7fdd1e584015bec012d615bcf16d5a6fbcc12744bfaee853962e2d688ef599e2a104fb519e214c767611e024acf4786455aae3aaeab1f241384efc57b7e73270a659d3b1887ad866cb2676646cb4c9e0f0b6a3cf9225fcd7d4b9f38098344b424941ab6160b9dedc7b0b71f946bc60b677ec8d1ac8c8b3a4e1f24cd3912c6c8c86357065247b644f8919bf820e0c3627108962fd78e75023bb957ed4333778893cd75cf205bfa7c543e31237764cb08a8ccb52d6e28a0ddc534095382206b4f0a4f7058d556805ce93526036e00468a40ee91c894816c741c018ae59ca46b665e6f60ab506e5a3576ab638eca0a88cb6a5b17d95104de3a07f05690b823b34751364fd7463adcc0ba37a6cdf4560c8e315b62bb886761b33527773f708567ebd99927e011698e7de1f7c28013b2da9e882a4e38a81d564b36be615c2db5360ccf2a7944d8506447da5edcd71e653e6e9b011885e4f5bf177aec5ef3631c6bf683828cb61b430be0698df1e737df0b825b8f21004ece3d8fb681cd1c6c3a71c9947ea77eb5a910cd8e9439f94a6a5e0cd479ba19f29eb607dbf4697a27655dd8b8f7d8f0c3d9bfd6088d393d0a2220bc26d3fe1"
+    }
+  ]
+}
