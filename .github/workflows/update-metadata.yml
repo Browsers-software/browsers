@@ -1,0 +1,92 @@
+# Publishes the signed metadata of the update check to https://updates.browsers.software/
+# The files are kept in the tuf branch and deployed to GitHub Pages.
+name: Update metadata
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to announce, needed the first time. Empty only renews the expiry dates.
+        type: string
+        required: false
+  # the metadata expires in 30 days, so renew it weekly
+  schedule:
+    - cron: '17 5 * * 1'
+
+# two runs at once would push over each other
+concurrency:
+  group: update-metadata
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # holds the signing key, and only main and tags may use it
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@v7
+        with:
+          show-progress: false
+          persist-credentials: false
+      - name: Check out the published metadata
+        uses: actions/checkout@v7
+        with:
+          ref: tuf
+          path: site
+          show-progress: false
+      - name: Cache tuftool
+        uses: actions/cache@v6
+        with:
+          path: ~/.cargo/bin/tuftool
+          key: ${{ runner.os }}-tuftool-0.17.1
+      - name: Install tuftool
+        run: command -v tuftool || cargo install tuftool --version 0.17.1 --locked
+      - name: Sign
+        env:
+          TUF_ONLINE_KEY: ${{ secrets.TUF_ONLINE_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          key_file="$RUNNER_TEMP/online.pem"
+          trap 'rm -f "$key_file"' EXIT
+          (umask 077 && printf '%s\n' "$TUF_ONLINE_KEY" > "$key_file")
+          tools/tuf_publish.sh site "$key_file" "$VERSION"
+      - name: Commit
+        id: commit
+        working-directory: site
+        run: |
+          if [ ! -f metadata/timestamp.json ]; then
+            exit 0
+          fi
+          # commit as GitHub's own Actions bot, 41898282 is the ID of that account
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add metadata targets
+          git commit -m 'update metadata'
+          git push
+          echo 'published=true' >> "$GITHUB_OUTPUT"
+      - name: Upload to Pages
+        if: steps.commit.outputs.published
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - name: Deploy to Pages
+        if: steps.commit.outputs.published
+        id: deployment
+        uses: actions/deploy-pages@v5
+      # Last, so that it never stops the publishing. A failed run gets noticed, unlike a warning.
+      - name: Check that root.json does not expire soon
+        if: ${{ !cancelled() }}
+        run: |
+          days_left=$(jq '(.signed.expires | fromdateiso8601) - now | . / 86400 | floor' resources/tuf/root.json)
+          echo "root.json expires in $days_left days"
+          if [ "$days_left" -lt 60 ]; then
+            echo "::error::Sign a new resources/tuf/root.json, it expires in $days_left days"
+            exit 1
+          fi
