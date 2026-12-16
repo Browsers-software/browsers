@@ -9,6 +9,8 @@ use tough::{IntoVec, RepositoryLoader, TargetName};
 use url::Url;
 
 use crate::paths;
+#[cfg(target_os = "windows")]
+use crate::windows::windows_utils;
 
 // The trusted root metadata of the TUF repository.
 // The check is disabled while this file is empty.
@@ -29,6 +31,12 @@ struct LatestVersion {
 /// Blocks on network requests, so call it off the UI thread.
 pub fn newer_version() -> Result<Option<String>, Box<dyn Error>> {
     if TRUSTED_ROOT.is_empty() {
+        return Ok(None);
+    }
+
+    // the Store updates the app itself, and a Store install must not make requests for this
+    #[cfg(target_os = "windows")]
+    if windows_utils::is_microsoft_store_install() {
         return Ok(None);
     }
 
