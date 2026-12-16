@@ -16,9 +16,8 @@ use crate::windows::windows_utils;
 // The check is disabled while this file is empty.
 const TRUSTED_ROOT: &[u8] = include_bytes!("../resources/tuf/root.json");
 
-// Release assets have a flat namespace, so metadata and targets share the same base URL
-const REPOSITORY_URL: &str =
-    "https://github.com/Browsers-software/browsers/releases/latest/download/";
+// published by .github/workflows/update-metadata.yml
+const REPOSITORY_URL: &str = "https://updates.browsers.software/";
 
 const VERSION_TARGET: &str = "latest-version.json";
 
@@ -58,7 +57,9 @@ async fn fetch_latest_version(
     repository_url: Url,
     datastore: &Path,
 ) -> Result<String, Box<dyn Error>> {
-    let repository = RepositoryLoader::new(&root, repository_url.clone(), repository_url)
+    let metadata_url = repository_url.join("metadata/")?;
+    let targets_url = repository_url.join("targets/")?;
+    let repository = RepositoryLoader::new(&root, metadata_url, targets_url)
         .datastore(datastore)
         .load()
         .await?;
@@ -158,9 +159,12 @@ mod tests {
             .await
             .unwrap();
         let repository = editor.sign(&keys).await.unwrap();
-        repository.write(dir.join("repository")).await.unwrap();
+        let metadata_dir = dir.join("repository/metadata");
+        let targets_dir = dir.join("repository/targets");
+        repository.write(metadata_dir).await.unwrap();
+        std::fs::create_dir(&targets_dir).unwrap();
         repository
-            .copy_target(&target_path, &dir.join("repository"), PathExists::Fail, None)
+            .copy_target(&target_path, &targets_dir, PathExists::Fail, None)
             .await
             .unwrap();
 
@@ -207,7 +211,7 @@ mod tests {
     fn rejects_tampered_version_file() {
         let dir = tempfile::tempdir().unwrap();
         let root = create(dir.path(), "9.8.7");
-        for entry in std::fs::read_dir(dir.path().join("repository")).unwrap() {
+        for entry in std::fs::read_dir(dir.path().join("repository/targets")).unwrap() {
             let path = entry.unwrap().path();
             if path.to_string_lossy().ends_with(VERSION_TARGET) {
                 // copy_target may have linked or copied the source file, so replace the file
