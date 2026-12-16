@@ -53,6 +53,7 @@ mod firefox_selectable_profiles;
 mod ladybird_profiles_parser;
 mod slack_profiles_parser;
 mod slack_url_parser;
+mod update_check;
 mod url_rule;
 
 // a browser (with profiles), or Spotify, Zoom, etc

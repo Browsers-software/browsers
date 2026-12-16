@@ -12,6 +12,8 @@ export component AboutWindow inherits Window {
 
     in property <image> app-icon;
     in property <string> version-text;
+    // empty unless a newer version has been released
+    in property <string> newer-version;
     in property <[DirEntry]> directories;
 
     Rectangle {
@@ -47,6 +49,15 @@ export component AboutWindow inherits Window {
                 default-color: AppPalette.text-color;
                 horizontal-alignment: center;
                 selectable: true;
+            }
+
+            if root.newer-version != "": StyledText {
+                text: @markdown("[Version \{root.newer-version} is available](https://github.com/Browsers-software/browsers/releases/latest)");
+                default-font-size: 11px;
+                default-color: AppPalette.text-color;
+                link-color: AppPalette.accent-color;
+                horizontal-alignment: center;
+                link-clicked(link) => { Platform.open-url(link); }
             }
 
             StyledText {

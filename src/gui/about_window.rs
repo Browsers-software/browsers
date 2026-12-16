@@ -1,8 +1,9 @@
 use slint::{ComponentHandle, ModelRc, VecModel};
+use tracing::warn;
 
 use crate::gui::app::{self, SharedState};
 use crate::gui::generated::{AboutWindow, DirEntry};
-use crate::paths;
+use crate::{paths, update_check};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -57,6 +58,8 @@ pub fn open(state: &SharedState) {
     win.set_version_text(format!("Version {} ({})", VERSION, std::env::consts::ARCH).into());
     win.set_directories(ModelRc::new(VecModel::from(directories_entries())));
 
+    check_for_newer_version(&win);
+
     state.borrow_mut().about_window = Some(win.clone_strong());
     app::apply_theme(state);
     win.window().show().ok();
@@ -65,4 +68,17 @@ pub fn open(state: &SharedState) {
     app::allow_over_fullscreen_apps(&win);
 
     app::clear_on_close(&win, state, |st| st.about_window = None);
+}
+
+fn check_for_newer_version(win: &AboutWindow) {
+    let win = win.as_weak();
+    std::thread::spawn(move || match update_check::newer_version() {
+        Ok(Some(version)) => {
+            // fails only if the window or the event loop is already gone
+            win.upgrade_in_event_loop(move |win| win.set_newer_version(version.into()))
+                .ok();
+        }
+        Ok(None) => {}
+        Err(e) => warn!("Could not check for a newer version: {e}"),
+    });
 }

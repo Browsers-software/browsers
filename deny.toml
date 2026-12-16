@@ -10,6 +10,8 @@ allow = [
     "BSD-2-Clause",
     "BSD-3-Clause",
     "BSL-1.0",
+    # the Mozilla root certificates, used by the TLS library of the update check
+    "CDLA-Permissive-2.0",
     "ISC",
     "MIT",
     "MPL-2.0",

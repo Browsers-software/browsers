@@ -67,6 +67,8 @@ copypasta = "0.10"
 # Slint also uses it, so keep the version matching Slint's to share one copy.
 # No text support is needed for icons, so default-features=false
 resvg = { version = "0.49", default-features = false }
+tough = { version = "0.24.1", features = ["http"] }
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 
 # macOS Core Foundation bindings
 # small selection of Core Foundation libs I happen to need
@@ -163,6 +165,7 @@ static_vcruntime = "3.0.0"
 lto = true           # Enable Link Time Optimization
 
 [dev-dependencies]
+aws-lc-rs = "1"
 tempfile = "3.27.0"
 #codegen-units = 1   # Reduce number of codegen units to increase optimizations.
 #panic = 'abort'     # Abort on panic
