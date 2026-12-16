@@ -61,7 +61,7 @@ jobs:
           version: 0.16.0
 
       - name: Install zigbuild
-        run: cargo install cargo-zigbuild --version 0.24.1 --locked --target-dir ./target/zigbuild
+        run: cargo install cargo-zigbuild --version 0.25.0 --locked --target-dir ./target/zigbuild
 
       - name: Add Rust targets
         run: |
