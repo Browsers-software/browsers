@@ -3,6 +3,12 @@
 name: Update metadata
 
 on:
+  # from ci.yml, after a release
+  workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
   workflow_dispatch:
     inputs:
       version:

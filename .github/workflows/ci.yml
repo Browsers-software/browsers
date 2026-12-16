@@ -526,6 +526,21 @@ jobs:
             browsers-windows-artifacts/browsers_windows.tar.xz
             browsers-windows-artifacts/browsers_windows.tar.xz.sha256
             browsers-windows-artifacts/browsers_windows.tar.xz.sig
+
+  # makes the About window of older versions tell about the new release
+  publish-update-metadata:
+    needs: [ release ]
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/update-metadata.yml
+    with:
+      version: ${{ github.ref_name }}
+    # the signing key is a secret of the environment which the called job uses
+    secrets: inherit
+
   publish-ms-store:
     needs: [ release ]
     if: github.ref_type == 'tag'
