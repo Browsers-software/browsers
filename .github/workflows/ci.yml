@@ -573,7 +573,7 @@ jobs:
             browsers-windows-artifacts/browsers_windows.tar.xz.sha256
             browsers-windows-artifacts/browsers_windows.tar.xz.sig
 
-  # makes the About window of older versions tell about the new release
+  # announces the release to the update check
   publish-update-metadata:
     needs: [ release ]
     if: github.ref_type == 'tag'
