@@ -9,6 +9,7 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- macOS: the check for a newer version only offers a release that your macOS can run
 - Checking for a newer version moved from the About window to Settings → System,
   and now runs only when you press "Check for New Version" (not shown in the Microsoft Store version)
 
