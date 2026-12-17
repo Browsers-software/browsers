@@ -6,8 +6,8 @@
 #   tools/tuf_publish.sh <site directory> <online key> [version [archive]]
 #
 # The archive is the browsers_mac.tar.gz of that version. The metadata gets its hash and length,
-# so that the app can download it from the GitHub release and check it.
-# The archive itself is not published.
+# and the address of the file on the GitHub release (of $GITHUB_REPOSITORY, which Actions sets),
+# so that the app can download it and check it. The archive itself is not published.
 # Without a version, the published one is signed again, which renews the expiry dates.
 # Needs tuftool (cargo install tuftool --locked) and jq.
 set -euo pipefail
@@ -15,6 +15,10 @@ set -euo pipefail
 main() {
   if [ "$#" -lt 2 ]; then
     echo "Usage: $0 <site directory> <online key> [version [archive]]"
+    exit 1
+  fi
+  if [ -n "${4:-}" ] && [ -z "${GITHUB_REPOSITORY:-}" ]; then
+    echo "GITHUB_REPOSITORY is needed to say where the archive is, like Browsers-software/browsers"
     exit 1
   fi
 
@@ -162,8 +166,11 @@ add_release() {
   local min_os
   min_os="$(plist_value "$plist" LSMinimumSystemVersion)" || return 1
 
+  # the file on the release has the name which the archive has here
+  local url="https://github.com/$GITHUB_REPOSITORY/releases/download/$version/$(basename "$archive")"
+
   cp "$archive" "$temp_dir/input/$name"
-  published_releases | merge_releases "$version" "$name" "$min_os" > "$temp_dir/input/releases.json"
+  published_releases | merge_releases "$version" "$name" "$min_os" "$url" > "$temp_dir/input/releases.json"
 }
 
 # Prints the 1.2.3 which follows the key $2 in the XML property list $1, and fails if there is none.
@@ -189,14 +196,14 @@ lists_releases() {
   jq -e '.signed.targets["releases.json"]' "$newest" > /dev/null
 }
 
-# Reads releases.json, and prints it with the release of version $1, archive $2 and minimum
-# macOS $3 in it. Only the newest release of each minimum macOS is kept, and the newest is first.
+# Reads releases.json, and prints it with the release of version $1, archive $2, minimum
+# macOS $3 and download address $4 in it. Only the newest release of each minimum macOS is kept, and the newest is first.
 # That way those who are on an old macOS can still be offered the last version for it.
 merge_releases() {
-  jq --arg version "$1" --arg archive "$2" --arg min_os "$3" '
+  jq --arg version "$1" --arg archive "$2" --arg min_os "$3" --arg url "$4" '
     def numbers: split(".") | map(tonumber);
     [ .releases[] | select(.version != $version) ]
-      + [ {version: $version, macos: {archive: $archive, min_os: $min_os}} ]
+      + [ {version: $version, macos: {archive: $archive, min_os: $min_os, url: $url}} ]
     | group_by(.macos.min_os)
     | map(max_by(.version | numbers))
     | sort_by(.version | numbers) | reverse

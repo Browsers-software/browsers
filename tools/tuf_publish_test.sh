@@ -10,6 +10,9 @@ trap 'rm -rf "$work"' EXIT
 
 failures=0
 
+# where the archives are, which Actions sets
+export GITHUB_REPOSITORY=Browsers-software/browsers
+
 main() {
   create_repository "$work/repo" "$work/keys"
   create_repository "$work/other repo" "$work/other keys"
@@ -71,6 +74,7 @@ make_archive() {
 </dict>
 </plist>
 EOF
+  mkdir -p "$(dirname "$file")"
   # ./ in front of the names, like the real archive has
   tar -czf "$file" -C "$work/app-$version" ./Browsers.app
 }
@@ -149,18 +153,21 @@ test_first_publish() {
 }
 
 test_archive_added_to_published_version() {
-  make_archive 1.0.9 10.12.0 "$work/1.0.9.tar.gz"
+  make_archive 1.0.9 10.12.0 "$work/archives/1.0.9/browsers_mac.tar.gz"
   wait_for_new_timestamp
-  publish_ok 1.0.9 "$work/1.0.9.tar.gz"
+  publish_ok 1.0.9 "$work/archives/1.0.9/browsers_mac.tar.gz"
 
   expect "the version is still announced" "1.0.9" "$(announced_version)"
   expect "the archive is offered" "1.0.9" "$(offered_versions)"
+  expect "the release says where its archive is" \
+    "https://github.com/Browsers-software/browsers/releases/download/1.0.9/browsers_mac.tar.gz" \
+    "$(download_target releases.json | jq -r '.releases[0].macos.url')"
   expect "the archive is listed" \
     "browsers_mac_1.0.9.tar.gz,latest-version.json,releases.json" "$(listed_targets)"
 
   local listed actual
   listed="$(jq -r '.signed.targets["browsers_mac_1.0.9.tar.gz"].hashes.sha256' "$(current_metadata targets)")"
-  actual="$(shasum --algorithm 256 "$work/1.0.9.tar.gz" | cut -d ' ' -f 1)"
+  actual="$(shasum --algorithm 256 "$work/archives/1.0.9/browsers_mac.tar.gz" | cut -d ' ' -f 1)"
   expect "the listed hash is the hash of the archive" "$actual" "$listed"
 
   expect "the archive is not on the site" "0" "$(find "$site/targets" -name '*.tar.gz' | wc -l | tr -d ' ')"
@@ -180,18 +187,18 @@ test_renewal() {
 }
 
 test_newer_version() {
-  make_archive 1.0.10 11.0.0 "$work/1.0.10.tar.gz"
+  make_archive 1.0.10 11.0.0 "$work/archives/1.0.10/browsers_mac.tar.gz"
   wait_for_new_timestamp
-  publish_ok 1.0.10 "$work/1.0.10.tar.gz"
+  publish_ok 1.0.10 "$work/archives/1.0.10/browsers_mac.tar.gz"
 
   expect "a newer version is announced" "1.0.10" "$(announced_version)"
   expect "both minimum systems keep a release" "1.0.10,1.0.9" "$(offered_versions)"
 }
 
 test_newer_version_with_same_minimum() {
-  make_archive 1.1.0 11.0.0 "$work/1.1.0.tar.gz"
+  make_archive 1.1.0 11.0.0 "$work/archives/1.1.0/browsers_mac.tar.gz"
   wait_for_new_timestamp
-  publish_ok 1.1.0 "$work/1.1.0.tar.gz"
+  publish_ok 1.1.0 "$work/archives/1.1.0/browsers_mac.tar.gz"
 
   expect "the newest version is announced" "1.1.0" "$(announced_version)"
   expect "a release replaces the older one for the same minimum" "1.1.0,1.0.9" "$(offered_versions)"
@@ -201,9 +208,9 @@ test_newer_version_with_same_minimum() {
 }
 
 test_older_version() {
-  make_archive 1.0.5 10.12.0 "$work/1.0.5.tar.gz"
+  make_archive 1.0.5 10.12.0 "$work/archives/1.0.5/browsers_mac.tar.gz"
   wait_for_new_timestamp
-  publish_ok 1.0.5 "$work/1.0.5.tar.gz"
+  publish_ok 1.0.5 "$work/archives/1.0.5/browsers_mac.tar.gz"
 
   expect "an older version does not take back the announcement" "1.1.0" "$(announced_version)"
   expect "an older version does not change the releases" "1.1.0,1.0.9" "$(offered_versions)"
@@ -219,7 +226,7 @@ test_pre_release() {
 test_archive_of_another_version() {
   # it says 1.1.0, but is attached to 1.1.1
   wait_for_new_timestamp
-  if publish "$work/keys/online.pem" 1.1.1 "$work/1.1.0.tar.gz"; then
+  if publish "$work/keys/online.pem" 1.1.1 "$work/archives/1.1.0/browsers_mac.tar.gz"; then
     fail "an archive of another version was accepted"
   else
     grep -q "is version 1.1.0, not 1.1.1" "$work/publish.log" || fail "the error does not name the versions"
@@ -232,7 +239,7 @@ test_wrong_key() {
   local before
   before="$(timestamp_version)"
   wait_for_new_timestamp
-  if publish "$work/other keys/online.pem" 1.1.1 "$work/1.1.0.tar.gz"; then
+  if publish "$work/other keys/online.pem" 1.1.1 "$work/archives/1.1.0/browsers_mac.tar.gz"; then
     fail "a key that root.json does not trust was accepted"
   else
     echo "ok: a key that root.json does not trust is refused"
