@@ -34,6 +34,10 @@ $files = @(
 $work = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory $work | Out-Null
 
+# says which version this is, like the release.json of the archives (UTF-8 without a byte order mark)
+[IO.File]::WriteAllText("$work\release.json", "{`"version`":`"$Version`"}`n")
+$files += @{ Key = 'ReleaseJson'; Component = 'ReleaseJson'; Name = 'release.json'; Path = "$work\release.json" }
+
 # --- Cabinet ---
 
 $ddf = @(
@@ -137,6 +141,7 @@ Add-Table 'Component' 1 @('Component CHAR(72) NOT NULL', 'ComponentId CHAR(38)',
   , @('Icon', '{5B0E5C1A-3D6F-4F0B-9E57-6A1B2C7D8E02}', 'Icons512Dir', 256, $null, 'AppIcon')
   , @('Repository', '{5B0E5C1A-3D6F-4F0B-9E57-6A1B2C7D8E03}', 'RepositoryDir', 256, $null, 'Repository')
   , @('Registration', '{5B0E5C1A-3D6F-4F0B-9E57-6A1B2C7D8E04}', 'INSTALLFOLDER', 260, $null, 'ProgId')
+  , @('ReleaseJson', '{5B0E5C1A-3D6F-4F0B-9E57-6A1B2C7D8E05}', 'ResourcesDir', 256, $null, 'ReleaseJson')
 )
 
 Add-Table 'Feature' 1 @('Feature CHAR(38) NOT NULL', 'Feature_Parent CHAR(38)', 'Title CHAR(64) LOCALIZABLE',
@@ -149,6 +154,7 @@ Add-Table 'FeatureComponents' 2 @('Feature_ CHAR(38) NOT NULL', 'Component_ CHAR
   , @('Main', 'Exe')
   , @('Main', 'Icon')
   , @('Main', 'Repository')
+  , @('Main', 'ReleaseJson')
   , @('Main', 'Registration')
 )
 

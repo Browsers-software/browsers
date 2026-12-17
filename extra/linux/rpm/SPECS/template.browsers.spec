@@ -66,6 +66,7 @@ cp -a %{_tree}%{_datadir}/software.Browsers/bin/browsers %{buildroot}%{_datadir}
 cp -a %{_tree}%{_datadir}/software.Browsers/resources/i18n/en-US/builtin.ftl %{buildroot}%{_datadir}/software.Browsers/resources/i18n/en-US/builtin.ftl
 cp -a %{_tree}%{_datadir}/software.Browsers/resources/icons/512x512/software.Browsers.png %{buildroot}%{_datadir}/software.Browsers/resources/icons/512x512/software.Browsers.png
 cp -a %{_tree}%{_datadir}/software.Browsers/resources/repository/application-repository.toml %{buildroot}%{_datadir}/software.Browsers/resources/repository/application-repository.toml
+cp -a %{_tree}%{_datadir}/software.Browsers/resources/release.json %{buildroot}%{_datadir}/software.Browsers/resources/release.json
 
 cp -a %{_tree}%{_bindir}/browsers %{buildroot}%{_bindir}/browsers
 
@@ -84,6 +85,7 @@ cp -a %{_tree}%{_bindir}/browsers %{buildroot}%{_bindir}/browsers
 %{_datadir}/software.Browsers/resources/i18n/en-US/builtin.ftl
 %{_datadir}/software.Browsers/resources/icons/512x512/software.Browsers.png
 %{_datadir}/software.Browsers/resources/repository/application-repository.toml
+%{_datadir}/software.Browsers/resources/release.json
 
 %changelog
 # let's skip this for now

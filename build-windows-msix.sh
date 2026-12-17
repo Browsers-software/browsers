@@ -35,6 +35,8 @@ package_arch() {
   cp "target/$rust_arch-pc-windows-msvc/release/browsers.exe" "$layout_dir/"
   cp resources/icons/512x512/software.Browsers.png "$layout_dir/resources/icons/512x512/"
   cp resources/repository/application-repository.toml "$layout_dir/resources/repository/"
+  # says which version this is, like the release.json of the archives
+  printf '{"version":"%s"}\n' "$cargo_version" > "$layout_dir/resources/release.json"
   cp -r extra/windows/msix/Assets "$layout_dir/"
 
   sed -e "s|@IDENTITY_NAME@|$identity_name|" \

@@ -62,6 +62,11 @@ create_package_content() {
   mkdir -p "$package_data_dir/resources/repository"
   cp "$project_resources_dir/repository/application-repository.toml" "$package_data_dir/resources/repository/application-repository.toml"
 
+  # says which version this is, like the release.json of the archives
+  local version
+  version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\).*"/\1/p' "$PROJECT_ROOT/Cargo.toml" | head -n 1)
+  printf '{"version":"%s"}\n' "$version" > "$package_data_dir/resources/release.json"
+
   mkdir -p "$package_data_dir/bin"
 
   # architecture and build specific part (linux_target_dir)
