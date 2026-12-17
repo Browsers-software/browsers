@@ -43,6 +43,10 @@ fn main() {
     #[cfg(target_os = "macos")]
     let bridge = browsers::macos::macos_native::register_event_bridge();
 
+    // an update that was stopped halfway leaves a folder
+    #[cfg(target_os = "macos")]
+    thread::spawn(browsers::remove_update_leftovers);
+
     let offset_time = OffsetTime::local_rfc_3339().expect("could not get local offset!");
 
     let logs_root_dir = paths::get_logs_root_dir();

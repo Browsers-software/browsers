@@ -2,8 +2,7 @@
 //! The TUF metadata lists the archive with its length and hash, and tough checks both.
 //! The archive itself is on the GitHub release, and the metadata says where.
 
-// Used by the update button, which comes in the next stage.
-#![allow(dead_code)]
+mod install;
 
 use std::error::Error;
 use std::fs::File;
@@ -11,6 +10,7 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::pin::pin;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use futures_util::{Stream, StreamExt};
 use tough::{
@@ -26,15 +26,83 @@ use crate::update_check::{self, PLATFORM, REPOSITORY_URL, TRUSTED_ROOT};
 const DOWNLOAD_HOST: &str = "github.com";
 const DOWNLOAD_PATH_PREFIX: &str = "/browsers-software/";
 
+// how often the progress of a download is reported
+const PROGRESS_INTERVAL: Duration = Duration::from_millis(100);
+
 pub(crate) struct Download {
     pub version: String,
     pub path: PathBuf,
 }
 
+/// Whether the update can be installed by this app: it runs from an app which this user can replace.
+/// That is not so in /Applications for a standard user, for an app on another volume than the cache,
+/// and not for a binary which is not in an app.
+pub(crate) fn can_install() -> bool {
+    update_check::is_available()
+        && install::current_app().is_some_and(|app| install::can_replace(&app, &updates_dir()))
+}
+
+// the archive is downloaded here, and extracted here
+fn updates_dir() -> PathBuf {
+    paths::get_cache_root_dir().join("update")
+}
+
+/// Removes what an update that did not finish left behind. Call it when the app starts.
+pub(crate) fn remove_leftovers() {
+    install::remove_leftovers(&updates_dir());
+}
+
+/// Downloads the newest release for this macOS, checks it, and puts it in place of the running app.
+/// This process goes on running the old app, and the new one is used from the next start.
+/// Returns the version that was installed.
+/// `on_progress` gets the bytes downloaded so far and the total, while the archive is downloaded.
+/// Blocks on network requests, so call it off the UI thread.
+pub(crate) fn download_and_install(
+    on_progress: &dyn Fn(u64, u64),
+) -> Result<String, Box<dyn Error>> {
+    let app = install::current_app().ok_or("not running from an app")?;
+    if !can_install() {
+        return Err("this user cannot replace the app".into());
+    }
+
+    let updates = updates_dir();
+    let download = download_update(&updates, on_progress)?.ok_or("there is no update")?;
+    if update_check::newer_than(&download.version, env!("CARGO_PKG_VERSION")).is_none() {
+        return Err(format!("{} is not newer than this version", download.version).into());
+    }
+    let staged = install::stage(&download.path, &download.version, &app, &updates);
+    // the app is unpacked, or it is not good, and either way the archive is not needed
+    let _ = std::fs::remove_file(&download.path);
+
+    install::install(&staged?)?;
+    Ok(download.version)
+}
+
+/// Starts the app again, with the `url` if there is one.
+/// This starts a second instance, so the caller has to exit right after.
+pub(crate) fn restart(url: &str) -> Result<(), Box<dyn Error>> {
+    let app = install::current_app().ok_or("not running from an app")?;
+    restart_command(&app, url).spawn()?;
+    Ok(())
+}
+
+// -n starts a new instance. Without it, open would bring forward this one, which is still there.
+fn restart_command(app: &Path, url: &str) -> std::process::Command {
+    let mut command = std::process::Command::new("/usr/bin/open");
+    command.arg("-n").arg(app);
+    if !url.is_empty() {
+        command.arg("--args").arg(url);
+    }
+    command
+}
+
 /// Downloads the newest release that this macOS can run into `destination`.
 /// Nothing is returned if the check is off for this build, or if no release fits.
 /// Blocks on network requests, so call it off the UI thread.
-pub(crate) fn download_update(destination: &Path) -> Result<Option<Download>, Box<dyn Error>> {
+pub(crate) fn download_update(
+    destination: &Path,
+    on_progress: &dyn Fn(u64, u64),
+) -> Result<Option<Download>, Box<dyn Error>> {
     if !update_check::is_available() {
         return Ok(None);
     }
@@ -53,6 +121,7 @@ pub(crate) fn download_update(destination: &Path) -> Result<Option<Download>, Bo
             update_check::running_os(),
             is_allowed_download,
             destination,
+            on_progress,
         ))
 }
 
@@ -70,6 +139,7 @@ async fn download_newest(
     os: Option<[u64; 3]>,
     is_allowed: impl Fn(&Url) -> bool,
     destination: &Path,
+    on_progress: &dyn Fn(u64, u64),
 ) -> Result<Option<Download>, Box<dyn Error>> {
     let repository =
         update_check::load_repository(root, repository_url, transport.clone(), datastore).await?;
@@ -89,8 +159,15 @@ async fn download_newest(
     }
     transport.set_archive(archive, url);
 
+    // the length that the signed metadata gives, which tough also checks at the end
+    let target_name = TargetName::new(archive)?;
+    let total = repository
+        .all_targets()
+        .find_map(|(name, target)| (*name == target_name).then_some(target.length))
+        .ok_or("repository does not list the archive")?;
+
     let stream = repository
-        .read_target(&TargetName::new(archive)?)
+        .read_target(&target_name)
         .await?
         .ok_or("repository does not list the archive")?;
 
@@ -99,7 +176,7 @@ async fn download_newest(
     std::fs::create_dir_all(destination)?;
     let path = destination.join(archive);
     let partial_path = destination.join(format!("{archive}.part"));
-    if let Err(e) = save(stream, &partial_path).await {
+    if let Err(e) = save(stream, &partial_path, total, on_progress).await {
         let _ = std::fs::remove_file(&partial_path);
         return Err(e);
     }
@@ -114,12 +191,24 @@ async fn download_newest(
 async fn save<E: Error + 'static>(
     stream: impl Stream<Item = Result<Bytes, E>>,
     path: &Path,
+    total: u64,
+    on_progress: &dyn Fn(u64, u64),
 ) -> Result<(), Box<dyn Error>> {
     let mut stream = pin!(stream);
     let mut file = File::create(path)?;
+    let mut done = 0;
+    let mut reported = Instant::now();
     while let Some(chunk) = stream.next().await {
-        file.write_all(&chunk?)?;
+        let chunk = chunk?;
+        file.write_all(&chunk)?;
+        done += chunk.len() as u64;
+        // chunks are small, and a progress that is shown for each of them would flood the UI
+        if reported.elapsed() >= PROGRESS_INTERVAL {
+            on_progress(done, total);
+            reported = Instant::now();
+        }
     }
+    on_progress(done, total);
     Ok(())
 }
 
@@ -265,6 +354,26 @@ mod tests {
         assert!(!allowed("file:///Browsers-software/a.tar.gz"));
     }
 
+    fn restart_arguments(url: &str) -> Vec<String> {
+        let command = restart_command(Path::new("/Apps/Browsers.app"), url);
+        assert_eq!(command.get_program(), "/usr/bin/open");
+        command
+            .get_args()
+            .map(|argument| argument.to_string_lossy().to_string())
+            .collect()
+    }
+
+    #[test]
+    fn restart_opens_a_new_instance_of_the_app_with_the_url() {
+        // the url is one argument, whatever is in it
+        let url = "https://example.com/a b?x=1&y=$HOME;'\"";
+        assert_eq!(
+            restart_arguments(url),
+            ["-n", "/Apps/Browsers.app", "--args", url]
+        );
+        assert_eq!(restart_arguments(""), ["-n", "/Apps/Browsers.app"]);
+    }
+
     // what the release calls the file, which the app must not need to know
     const ASSET: &str = "whatever-the-release-calls-it.tar.gz";
 
@@ -354,6 +463,7 @@ mod tests {
                     os,
                     is_allowed,
                     &self.dir.path().join("downloads"),
+                    &|_, _| {},
                 ))
         }
 
@@ -474,7 +584,7 @@ mod tests {
     }
 
     // Uses the real repository and the GitHub release of a version that is published there.
-    // Run it with: cargo test downloads_a_real_release -- --ignored
+    // It also stages the archive, as the install does. Run it with: cargo test downloads_a_real_release -- --ignored
     #[test]
     #[ignore = "downloads from the network"]
     fn downloads_a_real_release() {
@@ -494,6 +604,7 @@ mod tests {
                 Some([15, 0, 0]),
                 is_allowed_download,
                 destination.path(),
+                &|_, _| {},
             ))
             .unwrap()
             .unwrap();
@@ -504,5 +615,20 @@ mod tests {
             std::fs::metadata(&download.path).unwrap().len()
         );
         assert!(std::fs::metadata(&download.path).unwrap().len() > 1_000_000);
+
+        // The real app must pass the checks of the install, for an app which has the same identifier.
+        let current = tempfile::tempdir().unwrap();
+        let current_app = current.path().join("Browsers.app");
+        std::fs::create_dir_all(current_app.join("Contents")).unwrap();
+        std::fs::write(
+            current_app.join("Contents/Info.plist"),
+            r#"<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>software.Browsers</string></dict></plist>"#,
+        )
+        .unwrap();
+        let updates = current.path().join("updates");
+        let staged =
+            install::stage(&download.path, &download.version, &current_app, &updates).unwrap();
+        println!("{} passed the checks of the install", download.version);
+        drop(staged);
     }
 }

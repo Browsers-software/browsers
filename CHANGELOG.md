@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- macOS: "Download and Install" in Settings → System installs the newest version your macOS can run,
+  if you can write to the folder the app is in. Otherwise it opens the release page.
+  "Restart Browsers" then starts the new version, with the link that was being picked
+
 ## [1.1.0] - 2026-12-18
 
 ### Changed
