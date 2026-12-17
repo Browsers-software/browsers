@@ -1,0 +1,38 @@
+{
+  "signed": {
+    "_type": "targets",
+    "spec_version": "1.0.0",
+    "version": 1797529488,
+    "expires": "2027-01-16T17:44:48.740910097Z",
+    "targets": {
+      "browsers_mac_1.0.9.tar.gz": {
+        "length": 32965495,
+        "hashes": {
+          "sha256": "58cc500b4411a6a39964991df769d46698e06e774683f4a4a220e527e3007e63"
+        }
+      },
+      "latest-version.json": {
+        "length": 20,
+        "hashes": {
+          "sha256": "3e9fc8dab25257bc07516c573398e42a60d3c4fec2b6a30defb43b7629696520"
+        }
+      },
+      "releases.json": {
+        "length": 163,
+        "hashes": {
+          "sha256": "8e917f9268684c3262093dd80814f119abf4f9f813c778a3d0d4c459f388802a"
+        }
+      }
+    },
+    "delegations": {
+      "keys": {},
+      "roles": []
+    }
+  },
+  "signatures": [
+    {
+      "keyid": "8a1ff104b20964c25ed87c536a9b209f0299ac390a2174d4bd362e7c4e0cca97",
+      "sig": "7d591817ee4cd0a4956e9cd35273968682b6c2dfa4d424959a7059a59843412aff47bb7fa4581e51f898121fd34fcb51f8fd59f2c83c831a5166377311710bc17d9aae2b0be4eef40a2873db2395eee9b72ed82f75076d316462e1b280188cf8b5944d547ad16c66963cdaabfb655e63df57c4b454d1b542a8a0d5bc0287bb48b60cebbd234eabe56b908d7365f836eee795e95c74c9bfc4cbb3699902ccb0d773b62b19dcfd3fc54de94c4952eba792bfb2839dbce3eb9f98b86fc02d3a42ddf24f89ff79ee623f7342adfdc8ceafaf400609e33fbb8f3fe0df43ff930c185b2c86ada350aac2fa617b500f34ea04280f37cf16378b4e46c40e59bdbe6b7e56d8940ece365f40618cdab742af2462f51785f7683a6fa6851c5624c8d315f7e59186bb0fa57a3173e07cec6b23a33308af83934901970dc44e0921a1582294cf5afdfdb8837dcff07b795d1666b84023e91efb4ceefae02021265abb52436b13670ee2f7495592c6c2797788b3c6b4b4be2f31bb3657d8e3e0879e975f28e69001fa09557beb09ea6f27167b60b72e4f974e38ad6baf1602df1af6dd3a77996509fc5abae91dd24aa60ab9d1bfbcce4a45d315969dda38f9275710914281de5906eae826dd600402c9551701a2380162e6212c3cf1beb88fc9afb7ee74a6bab656f49d4c3ff681f7e6de30d44e78bbe6e5a3fe424ddabb6f5d86ad9ed2be258f"
+    }
+  ]
+}

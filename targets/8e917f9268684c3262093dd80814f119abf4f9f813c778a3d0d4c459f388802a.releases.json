@@ -1,0 +1,11 @@
+{
+  "releases": [
+    {
+      "version": "1.0.9",
+      "macos": {
+        "archive": "browsers_mac_1.0.9.tar.gz",
+        "min_os": "10.12.0"
+      }
+    }
+  ]
+}
