@@ -38,7 +38,8 @@ jobs:
         with:
           install: true
       - name: Download cache
-        uses: actions/cache@v6
+        id: cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/bin/
@@ -149,6 +150,20 @@ jobs:
             target/universal-unknown-linux-gnu/release/x86_64/browsers.x86_64.rpm
             target/universal-unknown-linux-gnu/release/aarch64/browsers.aarch64.rpm
             target/universal-unknown-linux-gnu/release/armv7l/browsers.armhfp.rpm
+      - name: Save cache
+        # branches only restore - caches are per branch, and the ones that main saves are shared with all
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
   build-macos:
     needs: [ cargo-deny ]
     environment: PROD_2028
@@ -159,7 +174,8 @@ jobs:
         with:
           show-progress: false
       - name: Download cache
-        uses: actions/cache@v6
+        id: cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/bin/
@@ -272,6 +288,20 @@ jobs:
             target/universal-apple-darwin/release/browsers_mac.tar.xz
             target/universal-apple-darwin/release/browsers_mac.tar.xz.sha256
             target/universal-apple-darwin/release/browsers_mac.tar.xz.sig
+      - name: Save cache
+        # branches only restore - caches are per branch, and the ones that main saves are shared with all
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
   build-windows:
     needs: [ cargo-deny ]
     environment: PROD_2028
@@ -282,7 +312,8 @@ jobs:
         with:
           show-progress: false
       - name: Download cache
-        uses: actions/cache@v6
+        id: cache
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/bin/
@@ -467,6 +498,21 @@ jobs:
         with:
           name: msix-bundle
           path: target/msix/Browsers.msixbundle
+      - name: Save cache
+        # branches only restore - caches are per branch, and the ones that main saves are shared with all
+        if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+            target/
+          # .cargo/config.toml comes first, so that only caches built with the same compiler flags are reused.
+          key: ${{ runner.os }}-cargo-${{ hashFiles('.cargo/config.toml') }}-${{ hashFiles('**/Cargo.lock') }}
 
   release:
     needs: [ build-linux, build-macos, build-windows ]
