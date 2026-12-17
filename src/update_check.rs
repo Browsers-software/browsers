@@ -26,17 +26,25 @@ struct LatestVersion {
     version: String,
 }
 
-/// Returns the released version if it is newer than the running one.
+pub enum UpdateStatus {
+    /// No check was made, as it is disabled for this build.
+    Skipped,
+    UpToDate,
+    /// The released version, which is newer than the running one.
+    Newer(String),
+}
+
+/// Compares the released version to the running one.
 /// Blocks on network requests, so call it off the UI thread.
-pub fn newer_version() -> Result<Option<String>, Box<dyn Error>> {
+pub fn check() -> Result<UpdateStatus, Box<dyn Error>> {
     if TRUSTED_ROOT.is_empty() {
-        return Ok(None);
+        return Ok(UpdateStatus::Skipped);
     }
 
     // the Store updates the app itself, and a Store install must not make requests for this
     #[cfg(target_os = "windows")]
     if windows_utils::is_microsoft_store_install() {
-        return Ok(None);
+        return Ok(UpdateStatus::Skipped);
     }
 
     // TUF remembers the metadata it has seen here, to detect rollback attacks
@@ -49,7 +57,10 @@ pub fn newer_version() -> Result<Option<String>, Box<dyn Error>> {
         .build()?
         .block_on(fetch_latest_version(TRUSTED_ROOT, url, &datastore))?;
 
-    Ok(newer_than(&latest, env!("CARGO_PKG_VERSION")))
+    Ok(match newer_than(&latest, env!("CARGO_PKG_VERSION")) {
+        Some(version) => UpdateStatus::Newer(version),
+        None => UpdateStatus::UpToDate,
+    })
 }
 
 async fn fetch_latest_version(

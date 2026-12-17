@@ -2,7 +2,8 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use tracing::warn;
 
 use crate::gui::app::{self, SharedState};
-use crate::gui::generated::{AboutWindow, DirEntry};
+use crate::gui::generated::{AboutWindow, DirEntry, UpdateInfo, UpdateState};
+use crate::update_check::UpdateStatus;
 use crate::{paths, update_check};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -72,13 +73,20 @@ pub fn open(state: &SharedState) {
 
 fn check_for_newer_version(win: &AboutWindow) {
     let win = win.as_weak();
-    std::thread::spawn(move || match update_check::newer_version() {
-        Ok(Some(version)) => {
-            // fails only if the window or the event loop is already gone
-            win.upgrade_in_event_loop(move |win| win.set_newer_version(version.into()))
-                .ok();
-        }
-        Ok(None) => {}
-        Err(e) => warn!("Could not check for a newer version: {e}"),
+    std::thread::spawn(move || {
+        let update = match update_check::check() {
+            Ok(UpdateStatus::Newer(version)) => UpdateInfo {
+                state: UpdateState::Newer,
+                version: version.into(),
+            },
+            Ok(UpdateStatus::UpToDate) => UpdateInfo {
+                state: UpdateState::UpToDate,
+                version: Default::default(),
+            },
+            Ok(UpdateStatus::Skipped) => return,
+            Err(e) => return warn!("Could not check for a newer version: {e}"),
+        };
+        // fails only if the window or the event loop is already gone
+        win.upgrade_in_event_loop(move |win| win.set_update(update)).ok();
     });
 }

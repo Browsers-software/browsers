@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- The About window says when you have the latest version
+
 ## [1.0.9] - 2026-12-17
 
 ### Added
