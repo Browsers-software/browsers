@@ -22,23 +22,23 @@ pub(crate) const TRUSTED_ROOT: &[u8] = include_bytes!("../resources/tuf/root.jso
 pub(crate) const REPOSITORY_URL: &str = "https://updates.browsers.software/";
 
 // published by tools/tuf_publish.sh
-const RELEASES_TARGET: &str = "releases.json";
+pub(crate) const RELEASES_TARGET: &str = "releases.json";
 
 // the name of the list of this platform in releases.json
 #[cfg(target_os = "macos")]
-const PLATFORM: &str = "macos";
+pub(crate) const PLATFORM: &str = "macos";
 #[cfg(target_os = "windows")]
-const PLATFORM: &str = "windows";
+pub(crate) const PLATFORM: &str = "windows";
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-const PLATFORM: &str = "linux";
+pub(crate) const PLATFORM: &str = "linux";
 
 #[derive(Deserialize, Debug, PartialEq)]
-struct Release {
-    version: String,
+pub(crate) struct Release {
+    pub(crate) version: String,
     // the oldest system that the release runs on, if there is a limit
     min_os: Option<String>,
     // where to download the archive from, which the first releases did not say
-    url: Option<String>,
+    pub(crate) url: Option<String>,
 }
 
 /// False when this build never checks, so there is nothing to offer in the UI.
@@ -91,7 +91,7 @@ pub fn check() -> Result<UpdateStatus, Box<dyn Error>> {
 
 /// The version of the running system, for the platforms whose releases have a minimum.
 #[cfg(target_os = "macos")]
-fn running_os() -> Option<[u64; 3]> {
+pub(crate) fn running_os() -> Option<[u64; 3]> {
     let version = NSProcessInfo::processInfo().operatingSystemVersion();
     Some([
         version.majorVersion as u64,
@@ -101,11 +101,11 @@ fn running_os() -> Option<[u64; 3]> {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn running_os() -> Option<[u64; 3]> {
+pub(crate) fn running_os() -> Option<[u64; 3]> {
     None
 }
 
-async fn load_repository(
+pub(crate) async fn load_repository(
     root: &[u8],
     repository_url: Url,
     transport: impl Transport + 'static,
@@ -124,7 +124,7 @@ async fn load_repository(
 
 /// The newest release in the list of `platform` that `os` can run, if there is one.
 /// The lists of the other platforms are not read.
-async fn newest_release(
+pub(crate) async fn newest_release(
     repository: &Repository,
     platform: &str,
     os: Option<[u64; 3]>,
