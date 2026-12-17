@@ -41,6 +41,13 @@ build_app_bundle() {
   #      to target/universal-apple-darwin/meta/Info.plist
   #      by build.rs (because it also sets version from Cargo.toml)
   cp target/universal-apple-darwin/meta/Info.plist target/universal-apple-darwin/release/Browsers.app/Contents/Info.plist
+  # says which version the app is and the oldest macOS it runs on, tools/tuf_publish.sh reads it
+  # (in the bundle before it is signed, a file added after that would break the signature)
+  local plist="$target_dir/Browsers.app/Contents/Info.plist"
+  printf '{"version":"%s","min_os":"%s"}\n' \
+    "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" \
+    "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$plist")" \
+    > "$target_dir/Browsers.app/Contents/Resources/release.json"
   cp extra/macos/icons/Browsers.icns "$target_dir/Browsers.app/Contents/Resources/Browsers.icns"
   cp resources/icons/512x512/software.Browsers.png "$target_dir/Browsers.app/Contents/Resources/icons/512x512/software.Browsers.png"
   cp resources/i18n/en-US/builtin.ftl "$target_dir/Browsers.app/Contents/Resources/i18n/en-US/builtin.ftl"

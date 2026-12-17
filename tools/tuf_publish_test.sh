@@ -29,6 +29,8 @@ main() {
   test_archive_of_another_version
   test_wrong_key
   test_damaged_site
+  test_platforms
+  test_old_releases_format
   test_expired_site
 
   if [ "$failures" -ne 0 ]; then
@@ -59,24 +61,34 @@ publish_ok() {
   fi
 }
 
-# Writes a fake archive with the files of the app that the script reads.
-make_archive() {
-  local version="$1" min_os="$2" file="$3"
-  local app="$work/app-$version/Browsers.app/Contents"
-  mkdir -p "$app"
-  cat > "$app/Info.plist" << EOF
-<plist version="1.0">
-<dict>
-    <key>CFBundleShortVersionString</key>
-    <string>$version</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>$min_os</string>
-</dict>
-</plist>
-EOF
+# Writes a fake archive of a platform (mac, windows or linux) with the release.json that the build
+# scripts write, and a file besides it. $3 is the oldest system it runs on, or empty for no limit.
+# It is in the resources of the bundle for macOS, and in the resources directory for the others.
+make_platform_archive() {
+  local platform="$1" version="$2" min_os="$3" file="$4"
+  local dir="$work/archive-$platform-$version"
+  local release_json="$dir/resources/release.json"
+  if [ "$platform" = mac ]; then
+    release_json="$dir/Browsers.app/Contents/Resources/release.json"
+  fi
+  mkdir -p "$(dirname "$release_json")"
+  if [ -n "$min_os" ]; then
+    printf '{"version":"%s","min_os":"%s"}\n' "$version" "$min_os" > "$release_json"
+  else
+    printf '{"version":"%s"}\n' "$version" > "$release_json"
+  fi
+  echo "$platform" > "$dir/app"
   mkdir -p "$(dirname "$file")"
-  # ./ in front of the names, like the real archive has
-  tar -czf "$file" -C "$work/app-$version" ./Browsers.app
+  # ./ in front of the names, like the real archives have
+  if [ "$platform" = mac ]; then
+    tar -czf "$file" -C "$dir" ./Browsers.app
+  else
+    tar -czf "$file" -C "$dir" ./resources ./app
+  fi
+}
+
+make_archive() {
+  make_platform_archive mac "$1" "$2" "$3"
 }
 
 fail() {
@@ -106,9 +118,9 @@ announced_version() {
   download_target latest-version.json | jq -r .version
 }
 
-# The versions in releases.json, in its order.
+# The versions in releases.json for a platform (macos if not given), in its order.
 offered_versions() {
-  download_target releases.json | jq -r '[.releases[].version] | join(",")'
+  download_target releases.json | jq -r --arg platform "${1:-macos}" '[.[$platform][]?.version] | join(",")'
 }
 
 # The names of the targets of the current targets.json, in a sorted list.
@@ -161,7 +173,7 @@ test_archive_added_to_published_version() {
   expect "the archive is offered" "1.0.9" "$(offered_versions)"
   expect "the release says where its archive is" \
     "https://github.com/Browsers-software/browsers/releases/download/1.0.9/browsers_mac.tar.gz" \
-    "$(download_target releases.json | jq -r '.releases[0].macos.url')"
+    "$(download_target releases.json | jq -r '.macos[0].url')"
   expect "the archive is listed" \
     "browsers_mac_1.0.9.tar.gz,latest-version.json,releases.json" "$(listed_targets)"
 
@@ -263,6 +275,110 @@ test_damaged_site() {
 
   rm -rf "$site"
   mv "$work/site.backup" "$site"
+}
+
+# Archives of every platform, and the order in which they are published.
+test_platforms() {
+  local previous_site="$site"
+  site="$work/platform-site"
+  local archives="$work/platform-archives"
+  local notes="https://github.com/Browsers-software/browsers/releases/tag"
+
+  make_platform_archive mac 2.0.0 11.0.0 "$archives/2.0.0/browsers_mac.tar.gz"
+  make_platform_archive windows 2.0.0 "" "$archives/2.0.0/browsers_windows.tar.gz"
+  make_platform_archive linux 2.0.0 "" "$archives/2.0.0/browsers_linux.tar.gz"
+  publish_ok 2.0.0 "$archives/2.0.0/browsers_mac.tar.gz" "$archives/2.0.0/browsers_windows.tar.gz" \
+    "$archives/2.0.0/browsers_linux.tar.gz"
+  expect "every platform is offered" "2.0.0;2.0.0;2.0.0" \
+    "$(offered_versions macos);$(offered_versions windows);$(offered_versions linux)"
+  expect "every archive is listed" \
+    "browsers_linux_2.0.0.tar.gz,browsers_mac_2.0.0.tar.gz,browsers_windows_2.0.0.tar.gz,latest-version.json,releases.json" \
+    "$(listed_targets)"
+  expect "a release has its release notes" "$notes/2.0.0" \
+    "$(download_target releases.json | jq -r '.windows[0].release_notes')"
+  expect "a release says its minimum system" "11.0.0" "$(download_target releases.json | jq -r '.macos[0].min_os')"
+  expect "a release without a limit has no minimum" "null" \
+    "$(download_target releases.json | jq -r '.windows[0].min_os')"
+  expect "no archive is on the site" "0" "$(find "$site/targets" -name '*.tar.gz' | wc -l | tr -d ' ')"
+
+  # only macOS has an archive of the new version
+  make_platform_archive mac 2.1.0 11.0.0 "$archives/2.1.0/browsers_mac.tar.gz"
+  wait_for_new_timestamp
+  publish_ok 2.1.0 "$archives/2.1.0/browsers_mac.tar.gz"
+  expect "the platforms without an archive keep their release" "2.1.0;2.0.0;2.0.0" \
+    "$(offered_versions macos);$(offered_versions windows);$(offered_versions linux)"
+
+  # Windows is added to the version later, which does not take away what is there
+  make_platform_archive windows 2.1.0 "" "$archives/2.1.0/browsers_windows.tar.gz"
+  wait_for_new_timestamp
+  publish_ok 2.1.0 "$archives/2.1.0/browsers_windows.tar.gz"
+  expect "a platform added to a version keeps the others" "2.1.0;2.1.0;2.0.0" \
+    "$(offered_versions macos);$(offered_versions windows);$(offered_versions linux)"
+  expect "the version is still announced" "2.1.0" "$(announced_version)"
+
+  # a release that needs a newer macOS is added next to the one that does not
+  make_platform_archive mac 2.2.0 12.0.0 "$archives/2.2.0/browsers_mac.tar.gz"
+  wait_for_new_timestamp
+  publish_ok 2.2.0 "$archives/2.2.0/browsers_mac.tar.gz"
+  expect "each minimum system keeps a release, per platform" "2.2.0,2.1.0;2.1.0" \
+    "$(offered_versions macos);$(offered_versions windows)"
+
+  # the archives that are refused
+  make_platform_archive windows 2.1.0 "" "$archives/wrong/browsers_windows.tar.gz"
+  wait_for_new_timestamp
+  if publish "$work/keys/online.pem" 2.3.0 "$archives/wrong/browsers_windows.tar.gz"; then
+    fail "a Windows archive of another version was accepted"
+  else
+    grep -q "is version 2.1.0, not 2.3.0" "$work/publish.log" || fail "the error does not name the versions"
+    echo "ok: a Windows archive of another version is refused"
+  fi
+
+  make_platform_archive linux 2.3.0 "eleven" "$archives/bad/browsers_linux.tar.gz"
+  if publish "$work/keys/online.pem" 2.3.0 "$archives/bad/browsers_linux.tar.gz"; then
+    fail "an archive with a minimum system that is not a version was accepted"
+  else
+    grep -q "which is not like" "$work/publish.log" || fail "the error does not name the minimum"
+    echo "ok: an archive with a minimum system that is not a version is refused"
+  fi
+
+  mkdir -p "$archives/other"
+  cp "$archives/2.0.0/browsers_linux.tar.gz" "$archives/other/browsers.tar.gz"
+  wait_for_new_timestamp
+  if publish "$work/keys/online.pem" 2.2.0 "$archives/other/browsers.tar.gz"; then
+    fail "an archive that is not of a platform was accepted"
+  else
+    grep -q "is not the archive of a platform" "$work/publish.log" || fail "the error does not say what is wrong"
+    echo "ok: an archive that is not of a platform is refused"
+  fi
+  expect "the refused archives change nothing" "2.2.0,2.1.0;2.1.0;2.0.0" \
+    "$(offered_versions macos);$(offered_versions windows);$(offered_versions linux)"
+
+  site="$previous_site"
+}
+
+# The first releases.json had one list, with the platform inside each release.
+test_old_releases_format() {
+  local previous_site="$site"
+  site="$work/old-format-site"
+  mkdir -p "$work/old-format-input"
+  echo '{"version":"1.0.9"}' > "$work/old-format-input/latest-version.json"
+  echo '{"releases":[{"version":"1.0.9","macos":{"archive":"browsers_mac_1.0.9.tar.gz","min_os":"10.12.0","url":"https://github.com/Browsers-software/browsers/releases/download/1.0.9/browsers_mac.tar.gz"}}]}' \
+    > "$work/old-format-input/releases.json"
+  tuftool create --root "$work/repo/resources/tuf/root.json" --key "$work/keys/online.pem" \
+    --add-targets "$work/old-format-input" --outdir "$work/old-format-signed" \
+    --targets-version 1 --targets-expires 'in 30 days' \
+    --snapshot-version 1 --snapshot-expires 'in 30 days' \
+    --timestamp-version 1 --timestamp-expires 'in 30 days' > /dev/null 2>&1
+  cp -R -L "$work/old-format-signed" "$site"
+
+  make_archive 1.0.10 11.0.0 "$work/archives/old-format/browsers_mac.tar.gz"
+  publish_ok 1.0.10 "$work/archives/old-format/browsers_mac.tar.gz"
+  expect "a release in the old format is kept" "1.0.10,1.0.9" "$(offered_versions)"
+  expect "and keeps its address and minimum system" \
+    "10.12.0 https://github.com/Browsers-software/browsers/releases/download/1.0.9/browsers_mac.tar.gz" \
+    "$(download_target releases.json | jq -r '.macos[1] | "\(.min_os) \(.url)"')"
+
+  site="$previous_site"
 }
 
 # A renewal is what fixes metadata that has expired, say after the weekly run was off for a while.

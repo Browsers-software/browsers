@@ -102,6 +102,8 @@ create_dir_if_not_exists "$TARGET_REPOSITORY_DIR" true
 SRC_REPOSITORY_DIR="$THIS_DIR/resources/repository"
 cp "$SRC_REPOSITORY_DIR/application-repository.toml" "$TARGET_REPOSITORY_DIR/application-repository.toml"
 
+cp "$THIS_DIR/resources/release.json" "$TARGET_RESOURCES_DIR/release.json"
+
 # armv7l, aarch64, x86_64
 ARCH="$(uname -m)"
 

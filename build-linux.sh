@@ -62,6 +62,11 @@ make_archives() {
   rm -f "./${target_dir:?}/browsers_linux.tar.xz.sha256"
   rm -f "./${target_dir:?}/browsers_linux.tar.xz.sig"
 
+  # says which version the archive is for, tools/tuf_publish.sh reads it
+  local version
+  version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\).*"/\1/p' Cargo.toml | head -n 1)
+  printf '{"version":"%s"}\n' "$version" > "./$target_dir/resources/release.json"
+
   local filelist=(
     './x86_64/browsers'
     './aarch64/browsers'
@@ -74,6 +79,7 @@ make_archives() {
     './resources/icons/256x256/software.Browsers.png'
     './resources/icons/512x512/software.Browsers.png'
     './resources/repository/application-repository.toml'
+    './resources/release.json'
     './template/share/applications/software.Browsers.template.desktop'
     './template/share/xfce4/helpers/software.Browsers.template.desktop'
     './install.sh'

@@ -62,6 +62,11 @@ make_archives() {
     rm -f "./${target_dir:?}/browsers_windows.tar.xz.sha256"
     rm -f "./${target_dir:?}/browsers_windows.tar.xz.sig"
 
+    # says which version the archive is for, tools/tuf_publish.sh reads it
+    local version
+    version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\.[0-9]*\).*"/\1/p' Cargo.toml | head -n 1)
+    printf '{"version":"%s"}\n' "$version" > "./$target_dir/resources/release.json"
+
     local filelist=(
       './x86_64/browsers.exe'
       './aarch64/browsers.exe'
@@ -73,6 +78,7 @@ make_archives() {
       './resources/icons/512x512/software.Browsers.png'
       './resources/i18n/en-US/builtin.ftl'
       './resources/repository/application-repository.toml'
+      './resources/release.json'
       './install.bat'
       './uninstall.bat'
       './announce_default.ps1'

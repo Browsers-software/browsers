@@ -3,21 +3,25 @@
 # The site directory is published as is, so it must hold what was published before.
 #
 # Run from the repository root:
-#   tools/tuf_publish.sh <site directory> <online key> [version [archive]]
+#   tools/tuf_publish.sh <site directory> <online key> [version [archive...]]
 #
-# The archive is the browsers_mac.tar.gz of that version. The metadata gets its hash and length,
-# and the address of the file on the GitHub release (of $GITHUB_REPOSITORY, which Actions sets),
-# so that the app can download it and check it. The archive itself is not published.
+# The archives are the browsers_mac.tar.gz, browsers_windows.tar.gz and browsers_linux.tar.gz of that
+# version, as many as there are. Each has a release.json with its version, which must be that version,
+# and the oldest system it runs on, if there is a limit.
+# It is in the resources directory of the archive, which is Browsers.app/Contents/Resources for macOS.
+# The metadata gets the hash and length of each, and the address of the file on the GitHub release
+# (of $GITHUB_REPOSITORY, which Actions sets), so that the app can download it and check it.
+# The archives themselves are not published.
 # Without a version, the published one is signed again, which renews the expiry dates.
 # Needs tuftool (cargo install tuftool --locked) and jq.
 set -euo pipefail
 
 main() {
   if [ "$#" -lt 2 ]; then
-    echo "Usage: $0 <site directory> <online key> [version [archive]]"
+    echo "Usage: $0 <site directory> <online key> [version [archive...]]"
     exit 1
   fi
-  if [ -n "${4:-}" ] && [ -z "${GITHUB_REPOSITORY:-}" ]; then
+  if [ "$#" -ge 4 ] && [ -z "${GITHUB_REPOSITORY:-}" ]; then
     echo "GITHUB_REPOSITORY is needed to say where the archive is, like Browsers-software/browsers"
     exit 1
   fi
@@ -25,7 +29,8 @@ main() {
   local site_dir="$1"
   local online_key="$2"
   local requested_version="${3:-}" # empty if not given
-  local requested_archive="${4:-}" # empty if not given
+  # the archives are all that follow, which may be none
+  shift $(($# < 3 ? $# : 3))
 
   prepare_paths "$site_dir"
 
@@ -36,7 +41,7 @@ main() {
     return
   fi
 
-  prepare_input "$version" "$requested_version" "$requested_archive"
+  prepare_input "$version" "$requested_version" "$@"
   sign_repository "$online_key" "$temp_dir/repository"
   verify_repository "$temp_dir/repository"
   add_to_site "$temp_dir/repository"
@@ -130,61 +135,84 @@ download_targets() {
 }
 
 # Fills $temp_dir/input with the files to sign for version $1.
-# An archive belongs to the version it was built for, so the archive $3 only counts
+# An archive belongs to the version it was built for, so the archives after $2 only count
 # when the version to announce is the requested version $2.
 prepare_input() {
   local version="$1"
   local requested_version="$2"
-  local archive="$3"
+  shift 2
 
   mkdir "$temp_dir/input"
   echo "{\"version\":\"$version\"}" > "$temp_dir/input/latest-version.json"
 
-  if [ -n "$archive" ] && [ "$version" = "$requested_version" ]; then
-    add_release "$version" "$archive"
+  if [ "$#" -gt 0 ] && [ "$version" = "$requested_version" ]; then
+    published_releases > "$temp_dir/releases.json" || return 1
+    local archive
+    for archive in "$@"; do
+      add_release "$version" "$archive" || return 1
+    done
+    cp "$temp_dir/releases.json" "$temp_dir/input/releases.json"
   fi
 }
 
-# Adds the archive of version $1 to the input, and the release to the list of releases.
+# Adds the archive $2 of version $1 to the input, and the release to the list of releases.
 add_release() {
   local version="$1"
   local archive="$2"
-  local name="browsers_mac_$version.tar.gz"
 
-  local extracted="$temp_dir/extracted"
+  # the platform is told by the name that the file has on the release
+  local platform short release_json
+  case "$(basename "$archive")" in
+    browsers_mac.tar.gz) platform=macos short=mac release_json=Browsers.app/Contents/Resources/release.json ;;
+    browsers_windows.tar.gz) platform=windows short=windows release_json=resources/release.json ;;
+    browsers_linux.tar.gz) platform=linux short=linux release_json=resources/release.json ;;
+    *)
+      echo "$archive is not the archive of a platform" >&2
+      return 1
+      ;;
+  esac
+  local name="browsers_${short}_$version.tar.gz"
+
+  local extracted="$temp_dir/extracted-$short"
   mkdir "$extracted"
   tar -xzf "$archive" -C "$extracted"
-  local plist="$extracted/Browsers.app/Contents/Info.plist"
 
   # a wrong file attached to a release must not become an update
-  local bundle_version
-  bundle_version="$(plist_value "$plist" CFBundleShortVersionString)" || return 1
-  if [ "$bundle_version" != "$version" ]; then
-    echo "$archive is version $bundle_version, not $version" >&2
+  local found_version min_os
+  found_version="$(jq -er .version "$extracted/$release_json")" || {
+    echo "$archive has no version in its $release_json" >&2
+    return 1
+  }
+  if [ "$found_version" != "$version" ]; then
+    echo "$archive is version $found_version, not $version" >&2
     return 1
   fi
-  local min_os
-  min_os="$(plist_value "$plist" LSMinimumSystemVersion)" || return 1
+  min_os="$(jq -r '.min_os // ""' "$extracted/$release_json")"
+  # the app skips a release whose minimum it can not read
+  if [ -n "$min_os" ] && ! echo "$min_os" | grep -Eq '^[0-9]+(\.[0-9]+){0,2}$'; then
+    echo "$archive has minimum system $min_os, which is not like 11.0 or 10.0.19041" >&2
+    return 1
+  fi
 
   # the file on the release has the name which the archive has here
   local url="https://github.com/$GITHUB_REPOSITORY/releases/download/$version/$(basename "$archive")"
+  local release_notes="https://github.com/$GITHUB_REPOSITORY/releases/tag/$version"
 
   cp "$archive" "$temp_dir/input/$name"
-  published_releases | merge_releases "$version" "$name" "$min_os" "$url" > "$temp_dir/input/releases.json"
-}
-
-# Prints the 1.2.3 which follows the key $2 in the XML property list $1, and fails if there is none.
-plist_value() {
-  grep -A1 "<key>$2</key>" "$1" | grep -Eo '[0-9]+(\.[0-9]+)*'
+  merge_releases "$platform" "$version" "$name" "$min_os" "$url" "$release_notes" \
+    < "$temp_dir/releases.json" > "$temp_dir/releases.next"
+  mv "$temp_dir/releases.next" "$temp_dir/releases.json"
 }
 
 # Prints the releases that are published, as JSON.
 published_releases() {
   if [ -f "$site/metadata/timestamp.json" ] && lists_releases "$site"; then
     download_targets "$site" "$temp_dir/releases" releases.json
-    cat "$temp_dir/releases/releases.json"
+    # the first releases.json had one list, with the platform inside each release
+    jq 'if has("releases") then {macos: [.releases[] | select(.macos) | {version} + .macos]} else . end' \
+      "$temp_dir/releases/releases.json"
   else
-    echo '{"releases":[]}'
+    echo '{}'
   fi
 }
 
@@ -196,18 +224,23 @@ lists_releases() {
   jq -e '.signed.targets["releases.json"]' "$newest" > /dev/null
 }
 
-# Reads releases.json, and prints it with the release of version $1, archive $2, minimum
-# macOS $3 and download address $4 in it. Only the newest release of each minimum macOS is kept, and the newest is first.
-# That way those who are on an old macOS can still be offered the last version for it.
+# Reads releases.json, and prints it with a release in the list of platform $1.
+# The release is version $2, archive $3, minimum system $4 (which may be empty), download address $5
+# and release notes address $6.
+# Only the newest release of each minimum system is kept in the list, and the newest is first.
+# That way those who are on an old system can still be offered the last version for it.
 merge_releases() {
-  jq --arg version "$1" --arg archive "$2" --arg min_os "$3" --arg url "$4" '
+  jq --arg platform "$1" --arg version "$2" --arg archive "$3" --arg min_os "$4" --arg url "$5" \
+    --arg release_notes "$6" '
     def numbers: split(".") | map(tonumber);
-    [ .releases[] | select(.version != $version) ]
-      + [ {version: $version, macos: {archive: $archive, min_os: $min_os, url: $url}} ]
-    | group_by(.macos.min_os)
-    | map(max_by(.version | numbers))
-    | sort_by(.version | numbers) | reverse
-    | {releases: .}'
+    ({version: $version, archive: $archive}
+      + (if $min_os == "" then {} else {min_os: $min_os} end)
+      + {url: $url, release_notes: $release_notes}) as $release
+    | .[$platform] = (
+      [ (.[$platform] // [])[] | select(.version != $version) ] + [ $release ]
+      | group_by(.min_os)
+      | map(max_by(.version | numbers))
+      | sort_by(.version | numbers) | reverse)'
 }
 
 # Writes a repository signed with key $1 into directory $2, from the files in $temp_dir/input.
@@ -246,7 +279,7 @@ add_to_site() {
   cp "$1/metadata/"* "$site/metadata/"
   cp "$1/targets/"* "$site/targets/"
   # the archives are on the GitHub release, only their hashes are published
-  rm -f "$site/targets/"*.browsers_mac_*.tar.gz
+  rm -f "$site/targets/"*.browsers_{mac,windows,linux}_*.tar.gz
 }
 
 main "$@"

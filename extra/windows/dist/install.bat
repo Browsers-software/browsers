@@ -119,6 +119,8 @@ if not exist "%ProgramDir%\resources\repository\" (
 )
 copy "%THIS_DIR%resources\repository\application-repository.toml" "%ProgramDir%\resources\repository\application-repository.toml" 1>nul
 
+copy "%THIS_DIR%resources\release.json" "%ProgramDir%\resources\release.json" 1>nul
+
 REM C:\Users\x\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Browsers\Browsers.lnk
 
 if %is_local_install% == true (
