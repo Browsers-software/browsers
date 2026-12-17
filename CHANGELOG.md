@@ -7,6 +7,12 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-17
+
+### Added
+
+- The About window shows a link when a newer version is available (except in in the Microsoft Store version)
+
 ## [1.0.8] - 2026-12-15
 
 ### Added
@@ -550,7 +556,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.8..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.9..HEAD
+
+[1.0.9]: https://github.com/Browsers-software/browsers/releases/tag/1.0.9
 
 [1.0.8]: https://github.com/Browsers-software/browsers/releases/tag/1.0.8
 
