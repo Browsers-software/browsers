@@ -54,6 +54,8 @@ mod ladybird_profiles_parser;
 mod slack_profiles_parser;
 mod slack_url_parser;
 mod update_check;
+#[cfg(target_os = "macos")]
+mod self_update;
 mod url_rule;
 
 // a browser (with profiles), or Spotify, Zoom, etc

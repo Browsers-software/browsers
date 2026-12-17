@@ -35,6 +35,8 @@ pub(crate) const PLATFORM: &str = "linux";
 #[derive(Deserialize, Debug, PartialEq)]
 pub(crate) struct Release {
     pub(crate) version: String,
+    // the name of the target in the repository, which only a download needs
+    pub(crate) archive: Option<String>,
     // the oldest system that the release runs on, if there is a limit
     min_os: Option<String>,
     // where to download the archive from, which the first releases did not say
@@ -206,6 +208,7 @@ mod tests {
     fn release(version: &str, min_os: Option<&str>) -> Release {
         Release {
             version: version.to_string(),
+            archive: None,
             min_os: min_os.map(str::to_string),
             url: Some(format!(
                 "https://github.com/Browsers-software/b/{version}/a.tar.gz"

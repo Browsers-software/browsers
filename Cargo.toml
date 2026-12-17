@@ -68,6 +68,8 @@ copypasta = "0.10"
 # No text support is needed for icons, so default-features=false
 resvg = { version = "0.49", default-features = false }
 tough = { version = "0.24.1", features = ["http"] }
+# for reading the stream that tough gives, so keep the version matching tough's
+futures-util = { version = "0.3", default-features = false }
 tokio = { version = "1", default-features = false, features = ["rt", "net", "time"] }
 
 # macOS Core Foundation bindings
