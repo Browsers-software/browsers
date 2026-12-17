@@ -13,8 +13,6 @@ use url::Url;
 use objc2_foundation::NSProcessInfo;
 
 use crate::paths;
-#[cfg(target_os = "windows")]
-use crate::windows::windows_utils;
 
 // The trusted root metadata of the TUF repository.
 // The check is disabled while this file is empty.
@@ -46,12 +44,6 @@ struct Release {
 /// False when this build never checks, so there is nothing to offer in the UI.
 pub fn is_available() -> bool {
     if TRUSTED_ROOT.is_empty() {
-        return false;
-    }
-
-    // the Store updates the app itself, and a Store install must not make requests for this
-    #[cfg(target_os = "windows")]
-    if windows_utils::is_microsoft_store_install() {
         return false;
     }
 
