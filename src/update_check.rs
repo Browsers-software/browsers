@@ -26,6 +26,21 @@ struct LatestVersion {
     version: String,
 }
 
+/// False when this build never checks, so there is nothing to offer in the UI.
+pub fn is_available() -> bool {
+    if TRUSTED_ROOT.is_empty() {
+        return false;
+    }
+
+    // the Store updates the app itself, and a Store install must not make requests for this
+    #[cfg(target_os = "windows")]
+    if windows_utils::is_microsoft_store_install() {
+        return false;
+    }
+
+    true
+}
+
 pub enum UpdateStatus {
     /// No check was made, as it is disabled for this build.
     Skipped,
@@ -37,13 +52,7 @@ pub enum UpdateStatus {
 /// Compares the released version to the running one.
 /// Blocks on network requests, so call it off the UI thread.
 pub fn check() -> Result<UpdateStatus, Box<dyn Error>> {
-    if TRUSTED_ROOT.is_empty() {
-        return Ok(UpdateStatus::Skipped);
-    }
-
-    // the Store updates the app itself, and a Store install must not make requests for this
-    #[cfg(target_os = "windows")]
-    if windows_utils::is_microsoft_store_install() {
+    if !is_available() {
         return Ok(UpdateStatus::Skipped);
     }
 

@@ -1,19 +1,6 @@
 import { AppPalette } from "theme.slint";
 import { DirEntry, DirectoriesList } from "common.slint";
 
-export enum UpdateState {
-    // the check has not finished, or is not made in this build
-    unknown,
-    up-to-date,
-    newer,
-}
-
-// version is the newer version, and only set when state is newer
-export struct UpdateInfo {
-    state: UpdateState,
-    version: string,
-}
-
 export component AboutWindow inherits Window {
     title: " ";
     // same level as the main popup, otherwise this renders behind it - NSWindowLevel stacking is
@@ -25,7 +12,6 @@ export component AboutWindow inherits Window {
 
     in property <image> app-icon;
     in property <string> version-text;
-    in property <UpdateInfo> update;
     in property <[DirEntry]> directories;
 
     Rectangle {
@@ -61,22 +47,6 @@ export component AboutWindow inherits Window {
                 default-color: AppPalette.text-color;
                 horizontal-alignment: center;
                 selectable: true;
-            }
-
-            if root.update.state == UpdateState.newer: StyledText {
-                text: @markdown("[Version \{root.update.version} is available](https://github.com/Browsers-software/browsers/releases/latest)");
-                default-font-size: 11px;
-                default-color: AppPalette.text-color;
-                link-color: AppPalette.accent-color;
-                horizontal-alignment: center;
-                link-clicked(link) => { Platform.open-url(link); }
-            }
-
-            if root.update.state == UpdateState.up-to-date: StyledText {
-                text: @markdown("You have the latest version");
-                default-font-size: 11px;
-                default-color: AppPalette.text-color;
-                horizontal-alignment: center;
             }
 
             StyledText {

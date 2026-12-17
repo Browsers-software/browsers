@@ -14,6 +14,21 @@ import { BrowserItem, RestorableProfile } from "main_window.slint";
 
 export enum SettingsTab { general, appearance, rules, advanced }
 
+export enum UpdateState {
+    idle,
+    checking,
+    up-to-date,
+    // version is set
+    newer,
+    failed,
+}
+
+// version is the newer version, and only set when state is newer
+export struct UpdateInfo {
+    state: UpdateState,
+    version: string,
+}
+
 export struct SettingsRule {
     index: int, // -1 means "default opener" row
     url-pattern: string,
@@ -119,6 +134,7 @@ component SettingRow inherits VerticalLayout {
     in property <bool> title-at-top: false;
     // shows a spinner right after the title
     in property <bool> busy: false;
+    in property <string> busy-label: "Rescanning";
     spacing: 0px;
 
     if root.divider: HorizontalLayout {
@@ -164,7 +180,7 @@ component SettingRow inherits VerticalLayout {
                     width: 1rem;
                     height: 1rem;
                     indeterminate: true;
-                    accessible-label: "Rescanning";
+                    accessible-label: root.busy-label;
                 }
             }
 
@@ -856,8 +872,12 @@ component AdvancedTab inherits VerticalLayout {
     in property <bool> is-default-browser;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
+    in property <bool> show-update-check;
+    in property <string> current-version;
+    in property <UpdateInfo> update;
     callback set-default();
     callback refresh();
+    callback check-for-updates();
     callback wayland-activation-changed(bool);
 
     padding: 20px;
@@ -883,6 +903,30 @@ component AdvancedTab inherits VerticalLayout {
             Button {
                 text: "Rescan Installed Apps";
                 clicked => { root.refresh(); }
+            }
+        }
+
+        if root.show-update-check: SettingRow {
+            title: "Look for a newer version of Browsers";
+            // always has a sublabel, so the row doesn't change height when a check starts or ends
+            description: root.update.state == UpdateState.checking ? "Looking for a newer version..."
+                : root.update.state == UpdateState.up-to-date ? "You have the latest version (" + root.current-version + ")."
+                : root.update.state == UpdateState.newer ? "Version " + root.update.version + " is available."
+                : root.update.state == UpdateState.failed ? "Could not look for a newer version."
+                : "You have version " + root.current-version + ".";
+            busy: root.update.state == UpdateState.checking;
+            busy-label: "Looking for a newer version";
+
+            Button {
+                text: root.update.state == UpdateState.newer ? "Open Release Page" : "Check for New Version";
+                enabled: root.update.state != UpdateState.checking;
+                clicked => {
+                    if root.update.state == UpdateState.newer {
+                        Platform.open-url("https://github.com/Browsers-software/browsers/releases/latest");
+                    } else {
+                        root.check-for-updates();
+                    }
+                }
             }
         }
 
@@ -934,6 +978,9 @@ export component SettingsWindow inherits Window {
     in property <bool> quit-on-lost-focus;
     in property <bool> show-quit-on-lost-focus;
     in property <bool> unwrap-urls;
+    in property <bool> show-update-check;
+    in property <string> current-version;
+    in property <UpdateInfo> update;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
     in property <bool> refreshing;
@@ -965,6 +1012,7 @@ export component SettingsWindow inherits Window {
     callback show-hotkeys-changed(bool);
     callback quit-on-lost-focus-changed(bool);
     callback unwrap-urls-changed(bool);
+    callback check-for-updates();
     callback wayland-activation-changed(bool);
     callback restore-profile(string);
     callback theme-changed(ThemeChoice);
@@ -1139,8 +1187,12 @@ export component SettingsWindow inherits Window {
                     is-default-browser: root.is-default-browser;
                     wayland-activation: root.wayland-activation;
                     show-wayland-activation: root.show-wayland-activation;
+                    show-update-check: root.show-update-check;
+                    current-version: root.current-version;
+                    update: root.update;
                     set-default => { root.set-default-browser(); }
                     refresh => { root.refresh(); }
+                    check-for-updates => { root.check-for-updates(); }
                     wayland-activation-changed(v) => { root.wayland-activation-changed(v); }
                 }
             }

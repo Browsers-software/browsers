@@ -1,6 +1,7 @@
 use std::str::FromStr;
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use tracing::warn;
 use url::Url;
 
 use crate::MessageToMain;
@@ -8,11 +9,12 @@ use crate::gui::app::{self, SharedState};
 use crate::gui::app_state::{UIBrowser, UIProfileAndIncognito, UISettings, UISettingsRule};
 use crate::gui::generated::{
     BrowserItem, Palette as StdWidgetPalette, RestorableProfile, SettingsRule as SlintSettingsRule,
-    SettingsWindow, TextSizeChoice, ThemeChoice,
+    SettingsWindow, TextSizeChoice, ThemeChoice, UpdateInfo, UpdateState,
 };
 use crate::gui::main_window;
 use crate::gui::theme::configured_color_scheme;
-use crate::url_rule;
+use crate::update_check::UpdateStatus;
+use crate::{update_check, url_rule};
 use crate::utils::{BehavioralConfig, ConfiguredTextSize, ConfiguredTheme};
 
 pub fn open(state: &SharedState) {
@@ -52,6 +54,35 @@ pub fn open(state: &SharedState) {
     app::allow_over_fullscreen_apps(&win);
 
     app::clear_on_close(&win, state, |st| st.settings_window = None);
+}
+
+fn check_for_updates(win: &slint::Weak<SettingsWindow>) {
+    let Some(window) = win.upgrade() else {
+        return;
+    };
+    window.set_update(update_info(UpdateState::Checking, ""));
+
+    let win = win.clone();
+    std::thread::spawn(move || {
+        let update = match update_check::check() {
+            Ok(UpdateStatus::Newer(version)) => update_info(UpdateState::Newer, &version),
+            Ok(UpdateStatus::UpToDate) => update_info(UpdateState::UpToDate, ""),
+            Ok(UpdateStatus::Skipped) => update_info(UpdateState::Idle, ""),
+            Err(e) => {
+                warn!("Could not check for a newer version: {e}");
+                update_info(UpdateState::Failed, "")
+            }
+        };
+        // fails only if the window or the event loop is already gone
+        win.upgrade_in_event_loop(move |win| win.set_update(update)).ok();
+    });
+}
+
+fn update_info(state: UpdateState, version: &str) -> UpdateInfo {
+    UpdateInfo {
+        state,
+        version: version.into(),
+    }
 }
 
 fn to_lightweight_browser_item(b: &UIBrowser) -> BrowserItem {
@@ -274,6 +305,8 @@ pub fn refresh(state: &SharedState) {
     win.set_unwrap_urls(settings.behavioral_settings.unwrap_urls);
     win.set_wayland_activation(settings.behavioral_settings.wayland_activation);
     win.set_show_wayland_activation(cfg!(target_os = "linux"));
+    win.set_show_update_check(update_check::is_available());
+    win.set_current_version(env!("CARGO_PKG_VERSION").into());
     win.set_is_default_browser(crate::utils::is_default_web_browser());
     crate::gui::ui_util::sync_vec_model(&win.get_restorable_app_profiles(), restorable_items);
     win.set_theme(theme_to_choice(settings.visual_settings.theme));
@@ -365,6 +398,10 @@ fn wire(state: &SharedState, win: &SettingsWindow) {
             let settings = state.borrow().ui_settings.behavioral_settings.clone();
             save_and_refresh(&state, MessageToMain::SaveConfigUIBehavioralSettings(settings));
         });
+    }
+    {
+        let win_weak = win.as_weak();
+        win.on_check_for_updates(move || check_for_updates(&win_weak));
     }
     {
         let state = state.clone();

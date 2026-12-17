@@ -7,9 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
+### Changed
 
-- The About window says when you have the latest version
+- Checking for a newer version moved from the About window to Settings → System,
+  and now runs only when you press "Check for New Version" (not shown in the Microsoft Store version)
 
 ## [1.0.9] - 2026-12-17
 
