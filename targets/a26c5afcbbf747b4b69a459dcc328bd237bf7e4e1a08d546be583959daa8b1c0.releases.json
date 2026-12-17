@@ -1,0 +1,12 @@
+{
+  "releases": [
+    {
+      "version": "1.0.9",
+      "macos": {
+        "archive": "browsers_mac_1.0.9.tar.gz",
+        "min_os": "10.12.0",
+        "url": "https://github.com/Browsers-software/browsers/releases/download/1.0.9/browsers_mac.tar.gz"
+      }
+    }
+  ]
+}
