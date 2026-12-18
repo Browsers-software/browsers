@@ -1,0 +1,27 @@
+{
+  "macos": [
+    {
+      "version": "1.1.0",
+      "archive": "browsers_mac_1.1.0.tar.gz",
+      "min_os": "10.12.0",
+      "url": "https://github.com/Browsers-software/browsers/releases/download/1.1.0/browsers_mac.tar.gz",
+      "release_notes": "https://github.com/Browsers-software/browsers/releases/tag/1.1.0"
+    }
+  ],
+  "linux": [
+    {
+      "version": "1.1.0",
+      "archive": "browsers_linux_1.1.0.tar.gz",
+      "url": "https://github.com/Browsers-software/browsers/releases/download/1.1.0/browsers_linux.tar.gz",
+      "release_notes": "https://github.com/Browsers-software/browsers/releases/tag/1.1.0"
+    }
+  ],
+  "windows": [
+    {
+      "version": "1.1.0",
+      "archive": "browsers_windows_1.1.0.tar.gz",
+      "url": "https://github.com/Browsers-software/browsers/releases/download/1.1.0/browsers_windows.tar.gz",
+      "release_notes": "https://github.com/Browsers-software/browsers/releases/tag/1.1.0"
+    }
+  ]
+}
