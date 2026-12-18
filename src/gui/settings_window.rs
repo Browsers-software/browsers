@@ -78,11 +78,65 @@ fn check_for_updates(win: &slint::Weak<SettingsWindow>) {
     });
 }
 
+#[cfg(target_os = "macos")]
+fn install_update(win: &slint::Weak<SettingsWindow>) {
+    let Some(window) = win.upgrade() else {
+        return;
+    };
+    let version = window.get_update().version;
+    window.set_update(update_info(UpdateState::Downloading, &version));
+
+    let win = win.clone();
+    std::thread::spawn(move || {
+        let progress_win = win.clone();
+        let progress_version = version.clone();
+        let on_progress = move |done: u64, total: u64| {
+            let update = UpdateInfo {
+                progress: format_progress(done, total).into(),
+                ..update_info(UpdateState::Downloading, &progress_version)
+            };
+            progress_win.upgrade_in_event_loop(move |win| win.set_update(update)).ok();
+        };
+        let update = match crate::self_update::download_and_install(&on_progress) {
+            Ok(version) => update_info(UpdateState::Installed, &version),
+            Err(e) => {
+                warn!("Could not install the update: {e}");
+                update_info(UpdateState::InstallFailed, &version)
+            }
+        };
+        win.upgrade_in_event_loop(move |win| win.set_update(update)).ok();
+    });
+}
+
+#[cfg(not(target_os = "macos"))]
+fn install_update(_win: &slint::Weak<SettingsWindow>) {}
+
+// starts the new version with the url of the picker, and quits this one
+#[cfg(target_os = "macos")]
+fn restart_app(state: &SharedState) {
+    let url = state.borrow().url.clone();
+    match crate::self_update::restart(&url) {
+        Ok(()) => std::process::exit(crate::QUIT_EXIT_CODE),
+        Err(e) => warn!("Could not restart: {e}"),
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn restart_app(_state: &SharedState) {}
+
 fn update_info(state: UpdateState, version: &str) -> UpdateInfo {
     UpdateInfo {
         state,
         version: version.into(),
+        progress: Default::default(),
     }
+}
+
+// like "12.3 of 45.6 MB"
+#[cfg(target_os = "macos")]
+fn format_progress(done: u64, total: u64) -> String {
+    let megabytes = |bytes: u64| bytes as f64 / 1_000_000.0;
+    format!("{:.1} of {:.1} MB", megabytes(done), megabytes(total))
 }
 
 fn to_lightweight_browser_item(b: &UIBrowser) -> BrowserItem {
@@ -306,6 +360,8 @@ pub fn refresh(state: &SharedState) {
     win.set_wayland_activation(settings.behavioral_settings.wayland_activation);
     win.set_show_wayland_activation(cfg!(target_os = "linux"));
     win.set_show_update_check(update_check::is_available());
+    #[cfg(target_os = "macos")]
+    win.set_can_install_update(crate::self_update::can_install());
     win.set_current_version(env!("CARGO_PKG_VERSION").into());
     win.set_is_default_browser(crate::utils::is_default_web_browser());
     crate::gui::ui_util::sync_vec_model(&win.get_restorable_app_profiles(), restorable_items);
@@ -402,6 +458,14 @@ fn wire(state: &SharedState, win: &SettingsWindow) {
     {
         let win_weak = win.as_weak();
         win.on_check_for_updates(move || check_for_updates(&win_weak));
+    }
+    {
+        let win_weak = win.as_weak();
+        win.on_install_update(move || install_update(&win_weak));
+    }
+    {
+        let state = state.clone();
+        win.on_restart_app(move || restart_app(&state));
     }
     {
         let state = state.clone();

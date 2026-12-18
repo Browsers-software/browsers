@@ -31,6 +31,12 @@ pub struct UrlOpenInfo {
 // `exit(0)` so it's identifiable if it ever shows up in a crash/exit-code report
 pub const QUIT_EXIT_CODE: i32 = 0x0100;
 
+/// Removes what an update that did not finish left behind. Call it when the app starts.
+#[cfg(target_os = "macos")]
+pub fn remove_update_leftovers() {
+    self_update::remove_leftovers();
+}
+
 pub mod gui;
 
 pub mod paths;
@@ -54,6 +60,8 @@ mod ladybird_profiles_parser;
 mod slack_profiles_parser;
 mod slack_url_parser;
 mod update_check;
+#[cfg(target_os = "macos")]
+mod self_update;
 mod url_rule;
 
 // a browser (with profiles), or Spotify, Zoom, etc

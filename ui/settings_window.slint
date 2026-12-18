@@ -21,12 +21,19 @@ export enum UpdateState {
     // version is set
     newer,
     failed,
+    // version is set for these three
+    downloading,
+    // the new version is used from the next start
+    installed,
+    install-failed,
 }
 
-// version is the newer version, and only set when state is newer
+// version is the newer version, and only set when state is newer, downloading, installed or install-failed
 export struct UpdateInfo {
     state: UpdateState,
     version: string,
+    // like "12.3 of 45.6 MB", only set while downloading, and empty until the first bytes arrive
+    progress: string,
 }
 
 export struct SettingsRule {
@@ -873,11 +880,14 @@ component AdvancedTab inherits VerticalLayout {
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
     in property <bool> show-update-check;
+    in property <bool> can-install-update;
     in property <string> current-version;
     in property <UpdateInfo> update;
     callback set-default();
     callback refresh();
     callback check-for-updates();
+    callback install-update();
+    callback restart-app();
     callback wayland-activation-changed(bool);
 
     padding: 20px;
@@ -912,16 +922,27 @@ component AdvancedTab inherits VerticalLayout {
             description: root.update.state == UpdateState.checking ? "Looking for a newer version..."
                 : root.update.state == UpdateState.up-to-date ? "You have the latest version (" + root.current-version + ")."
                 : root.update.state == UpdateState.newer ? "Version " + root.update.version + " is available."
+                : root.update.state == UpdateState.downloading ? "Downloading version " + root.update.version + (root.update.progress != "" ? ": " + root.update.progress : "...")
+                : root.update.state == UpdateState.installed ? "Version " + root.update.version + " is installed. Restart Browsers to use it."
+                : root.update.state == UpdateState.install-failed ? "Could not install version " + root.update.version + "."
                 : root.update.state == UpdateState.failed ? "Could not look for a newer version."
                 : "You have version " + root.current-version + ".";
-            busy: root.update.state == UpdateState.checking;
-            busy-label: "Looking for a newer version";
+            busy: root.update.state == UpdateState.checking || root.update.state == UpdateState.downloading;
+            busy-label: root.update.state == UpdateState.downloading ? "Downloading the new version" : "Looking for a newer version";
 
             Button {
-                text: root.update.state == UpdateState.newer ? "Open Release Page" : "Check for New Version";
-                enabled: root.update.state != UpdateState.checking;
+                text: root.update.state == UpdateState.newer || root.update.state == UpdateState.downloading
+                    ? (root.can-install-update ? "Download and Install" : "Open Release Page")
+                    : root.update.state == UpdateState.installed ? "Restart Browsers"
+                    : root.update.state == UpdateState.install-failed ? "Open Release Page"
+                    : "Check for New Version";
+                enabled: root.update.state != UpdateState.checking && root.update.state != UpdateState.downloading;
                 clicked => {
-                    if root.update.state == UpdateState.newer {
+                    if root.update.state == UpdateState.newer && root.can-install-update {
+                        root.install-update();
+                    } else if root.update.state == UpdateState.installed {
+                        root.restart-app();
+                    } else if root.update.state == UpdateState.newer || root.update.state == UpdateState.install-failed {
                         Platform.open-url("https://github.com/Browsers-software/browsers/releases/latest");
                     } else {
                         root.check-for-updates();
@@ -979,6 +1000,7 @@ export component SettingsWindow inherits Window {
     in property <bool> show-quit-on-lost-focus;
     in property <bool> unwrap-urls;
     in property <bool> show-update-check;
+    in property <bool> can-install-update;
     in property <string> current-version;
     in property <UpdateInfo> update;
     in property <bool> wayland-activation;
@@ -1013,6 +1035,8 @@ export component SettingsWindow inherits Window {
     callback quit-on-lost-focus-changed(bool);
     callback unwrap-urls-changed(bool);
     callback check-for-updates();
+    callback install-update();
+    callback restart-app();
     callback wayland-activation-changed(bool);
     callback restore-profile(string);
     callback theme-changed(ThemeChoice);
@@ -1188,11 +1212,14 @@ export component SettingsWindow inherits Window {
                     wayland-activation: root.wayland-activation;
                     show-wayland-activation: root.show-wayland-activation;
                     show-update-check: root.show-update-check;
+                    can-install-update: root.can-install-update;
                     current-version: root.current-version;
                     update: root.update;
                     set-default => { root.set-default-browser(); }
                     refresh => { root.refresh(); }
                     check-for-updates => { root.check-for-updates(); }
+                    install-update => { root.install-update(); }
+                    restart-app => { root.restart-app(); }
                     wayland-activation-changed(v) => { root.wayland-activation-changed(v); }
                 }
             }
