@@ -562,7 +562,9 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 Initial Release
 
-[unreleased]: https://github.com/Browsers-software/browsers/compare/1.0.9..HEAD
+[unreleased]: https://github.com/Browsers-software/browsers/compare/1.1.0..HEAD
+
+[1.1.0]: https://github.com/Browsers-software/browsers/releases/tag/1.1.0
 
 [1.0.9]: https://github.com/Browsers-software/browsers/releases/tag/1.0.9
 
