@@ -66,6 +66,8 @@ struct AppConfig {
     config_dir_relative: String,
     snap_id: Option<String>,
     flatpak: bool,
+    // Linux: config_dir_relative is under the data dir ($XDG_DATA_HOME) instead of the config dir
+    data_dir: bool,
 }
 
 impl Default for AppConfig {
@@ -77,6 +79,7 @@ impl Default for AppConfig {
             config_dir_relative: "".to_string(),
             snap_id: None,
             flatpak: false,
+            data_dir: false,
         }
     }
 }
@@ -255,6 +258,7 @@ impl SupportedAppRepository {
                     linux_snap_id,
                     config_dir_relative,
                     app_config.flatpak,
+                    app_config.data_dir,
                 ),
                 AppOS::MAC => self.create_chromium_based_mac(app_id, config_dir_relative),
                 AppOS::WINDOWS => self.create_chromium_based_windows(app_id, config_dir_relative),
@@ -455,6 +459,7 @@ impl SupportedAppRepository {
         linux_snap_id: &str,
         linux_config_dir_relative: &str,
         flatpak: bool,
+        data_dir: bool,
     ) -> SupportedApp {
         let config_root = if flatpak {
             dirs::home_dir()
@@ -462,6 +467,8 @@ impl SupportedAppRepository {
                 .join(".var/app")
                 .join(linux_desktop_id)
                 .join("config")
+        } else if data_dir {
+            dirs::data_dir().unwrap()
         } else {
             self.chromium_user_dir_base.clone()
         };

@@ -7,6 +7,10 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Linux: Show Ardia profiles
+
 ## [1.1.0] - 2026-12-18
 
 ### Changed

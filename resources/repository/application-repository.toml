@@ -343,6 +343,13 @@ kind = "CHROMIUM"
 os = "LINUX"
 
 [[apps]]
+id = "ardia"
+config_dir_relative = "ardia-gpui/Chromium"
+data_dir = true
+kind = "CHROMIUM"
+os = "LINUX"
+
+[[apps]]
 id = "Helium"
 config_dir_relative = "imput/Helium/User Data"
 kind = "CHROMIUM"
