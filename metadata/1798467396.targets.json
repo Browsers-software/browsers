@@ -1,0 +1,56 @@
+{
+  "signed": {
+    "_type": "targets",
+    "spec_version": "1.0.0",
+    "version": 1798467396,
+    "expires": "2027-01-27T14:16:36.677057265Z",
+    "targets": {
+      "browsers_mac_1.1.0.tar.gz": {
+        "length": 33158949,
+        "hashes": {
+          "sha256": "427d47ed3950dc1ab27b76f3dcebd3debb0f837825a290ef0c665b690de9e9a1"
+        }
+      },
+      "browsers_linux_1.1.0.tar.gz": {
+        "length": 46484765,
+        "hashes": {
+          "sha256": "4733d128ff83c970b25bb6680f40bb5bf976abcd5574745b01ae256b77cee510"
+        }
+      },
+      "releases.json": {
+        "length": 938,
+        "hashes": {
+          "sha256": "1ec41d3155096b599da72cf745b7b4a6d750484ee1060c96f3219cf8f9945199"
+        }
+      },
+      "browsers_windows_1.1.0.tar.gz": {
+        "length": 33329897,
+        "hashes": {
+          "sha256": "6cb92fab28c3f6b08e78c525ad8cc10ab5cba4902ccb50cbd4e30be7e4cb85a0"
+        }
+      },
+      "latest-version.json": {
+        "length": 20,
+        "hashes": {
+          "sha256": "0b561fd56d375b2c3cce7b5ce73605d405291ce2cbb1ac016945384fc5ea68e5"
+        }
+      },
+      "browsers_mac_1.0.9.tar.gz": {
+        "length": 32965495,
+        "hashes": {
+          "sha256": "58cc500b4411a6a39964991df769d46698e06e774683f4a4a220e527e3007e63"
+        }
+      }
+    },
+    "delegations": {
+      "keys": {},
+      "roles": []
+    }
+  },
+  "signatures": [
+    {
+      "keyid": "8a1ff104b20964c25ed87c536a9b209f0299ac390a2174d4bd362e7c4e0cca97",
+      "sig": "72f624ce0d72645b1bad19ea2f03c19826bcfce818c37424d3a20ff99f5ae16f68dd9f1d095781ed59bb3651f947fa850e826ad609ca57444187364d3d460327f031b229d0bd5d8da5d79a5895986e0b2214ce2b9df4033ded920511d7a739a4a13f42f87f7640ce2d8bcdc15db4f6a63ec810acf1b888f252d893bcaa8b5fa63c3fee3d03e9adac33abe7e86fefe63a6bde8d7aaaba599043bb0a6a45c9e104d6b0a50b14e83833cb9d157487ff6c0d62bf680ddf0037095fb9cacbf7dc63f30e28dc3bbe0b451a58649357767186ad65f91e9b284d214176b2b86bf6f213ac57187c7c54a7d2146ba04741f77a318b0f227557ac226ff3b0046ab631a697d895c78cf481805b52b7684ded80e5236694d9844ab7f329022657f8c471d1853bdda1e976c00cc49265b22818bd75ec4a7e92cdd5fcd0a73366b9f6b478499c57aea6a1078eadf55af1ecf0c9908092925eeb012e968d403e100e0cbd0f0e75d3f46bf4f4bbffa8850f876f781b51f0ecc5132cc1d93460e5452db1b2ec7ba361daca0a25cc860b32b57e449335be6e3f75fb439ad1fc400a4eb0864753557997b53f9847bc5b94c6191363728da28729b7c59746b2863cf58ed6cd2da94030dd913c7be706fe2ea5508ba586c9933563945854c4bd72fb8f1c53b6e311550118509a4703269469e5dd2b6f9cf56afe1b8c91610a33fa160be29818118c9c7af3"
+    }
+  ]
+}
