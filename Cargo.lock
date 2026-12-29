@@ -597,6 +597,7 @@ dependencies = [
  "freedesktop-icons",
  "globset",
  "image",
+ "jiff",
  "lazy_static",
  "libc",
  "naive-cityhash",

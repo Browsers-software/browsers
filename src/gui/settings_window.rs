@@ -308,6 +308,7 @@ pub fn refresh(state: &SharedState) {
     win.set_show_update_check(update_check::is_available());
     win.set_current_version(env!("CARGO_PKG_VERSION").into());
     win.set_is_default_browser(crate::utils::is_default_web_browser());
+    show_apps_updated_date(&win);
     crate::gui::ui_util::sync_vec_model(&win.get_restorable_app_profiles(), restorable_items);
     win.set_theme(theme_to_choice(settings.visual_settings.theme));
     win.set_max_visible_browsers(settings.visual_settings.max_visible_browsers);
@@ -332,6 +333,17 @@ pub fn refresh(state: &SharedState) {
     );
     // rules or the default opener may have changed under the tested URL
     update_test_url_result(state, &win);
+}
+
+// a rescan rewrites the browsers cache, so its modification time is when the list was last updated
+pub fn show_apps_updated_date(win: &SettingsWindow) {
+    let date = std::fs::metadata(crate::paths::get_installed_browsers_cache_path())
+        .and_then(|metadata| metadata.modified())
+        .ok()
+        .and_then(|modified| jiff::Zoned::try_from(modified).ok())
+        .map(|modified| modified.strftime("%Y-%m-%d at %H:%M").to_string())
+        .unwrap_or_default();
+    win.set_apps_updated_date(date.into());
 }
 
 fn save_and_refresh(state: &SharedState, message: MessageToMain) {

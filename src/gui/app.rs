@@ -547,6 +547,7 @@ impl UiHandle {
             st.main_window.set_refreshing(false);
             if let Some(settings) = st.settings_window.as_ref() {
                 settings.set_refreshing(false);
+                settings_window::show_apps_updated_date(settings);
             }
         });
     }

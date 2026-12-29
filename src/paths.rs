@@ -31,6 +31,10 @@ pub fn get_logs_root_dir() -> PathBuf {
     return windows_utils::get_this_app_logs_root_dir();
 }
 
+pub fn get_installed_browsers_cache_path() -> PathBuf {
+    return get_cache_root_dir().join("installed_browsers.json");
+}
+
 pub fn get_repository_toml_path() -> PathBuf {
     return get_repository_basedir().join("application-repository.toml");
 }

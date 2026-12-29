@@ -382,10 +382,13 @@ component GeneralTab inherits VerticalLayout {
     in property <bool> show-quit-on-lost-focus;
     in property <bool> unwrap-urls;
     in property <[RestorableProfile]> restorable-app-profiles;
+    in property <bool> refreshing;
+    in property <string> apps-updated-date;
 
     callback quit-on-lost-focus-changed(bool);
     callback unwrap-urls-changed(bool);
     callback restore-profile(string);
+    callback refresh();
 
     padding: 20px;
     alignment: start;
@@ -421,10 +424,20 @@ component GeneralTab inherits VerticalLayout {
 
     SettingsGroup {
         SettingRow {
+            title: "Installed applications and profiles cache";
+            description: "Last scanned on " + root.apps-updated-date;
+            busy: root.refreshing;
+            divider: false;
+            Button {
+                text: "Refresh";
+                clicked => { root.refresh(); }
+            }
+        }
+
+        SettingRow {
             title: "Hidden applications and profiles";
             description: "Hide and re-order applications and profiles in the main window, "
                 + "by drag-and-drop or right-click.";
-            divider: false;
 
             ram := ContextMenuArea {
                 // ContextMenuArea doesn't forward the Button's size to the layout it sits in, so
@@ -868,7 +881,6 @@ component RulesTab inherits VerticalLayout {
 
 component AdvancedTab inherits VerticalLayout {
     in property <[DirEntry]> directories;
-    in property <bool> refreshing;
     in property <bool> is-default-browser;
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
@@ -876,7 +888,6 @@ component AdvancedTab inherits VerticalLayout {
     in property <string> current-version;
     in property <UpdateInfo> update;
     callback set-default();
-    callback refresh();
     callback check-for-updates();
     callback wayland-activation-changed(bool);
 
@@ -894,15 +905,6 @@ component AdvancedTab inherits VerticalLayout {
             Button {
                 text: root.is-default-browser ? "Set as Default Again" : "Set Browsers as a Default Browser";
                 clicked => { root.set-default(); }
-            }
-        }
-
-        SettingRow {
-            title: "Installed applications";
-            busy: root.refreshing;
-            Button {
-                text: "Rescan Installed Apps";
-                clicked => { root.refresh(); }
             }
         }
 
@@ -984,6 +986,7 @@ export component SettingsWindow inherits Window {
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
     in property <bool> refreshing;
+    in property <string> apps-updated-date;
     in property <[RestorableProfile]> restorable-app-profiles;
 
     in property <ThemeChoice> theme;
@@ -1148,9 +1151,12 @@ export component SettingsWindow inherits Window {
                     show-quit-on-lost-focus: root.show-quit-on-lost-focus;
                     unwrap-urls: root.unwrap-urls;
                     restorable-app-profiles: root.restorable-app-profiles;
+                    refreshing: root.refreshing;
+                    apps-updated-date: root.apps-updated-date;
                     quit-on-lost-focus-changed(v) => { root.quit-on-lost-focus-changed(v); }
                     unwrap-urls-changed(v) => { root.unwrap-urls-changed(v); }
                     restore-profile(id) => { root.restore-profile(id); }
+                    refresh => { root.refresh(); }
                 }
                 if root.current-tab == SettingsTab.appearance: AppearanceTab {
                     theme: root.theme;
@@ -1183,7 +1189,6 @@ export component SettingsWindow inherits Window {
                 }
                 if root.current-tab == SettingsTab.advanced: AdvancedTab {
                     directories: root.directories;
-                    refreshing: root.refreshing;
                     is-default-browser: root.is-default-browser;
                     wayland-activation: root.wayland-activation;
                     show-wayland-activation: root.show-wayland-activation;
@@ -1191,7 +1196,6 @@ export component SettingsWindow inherits Window {
                     current-version: root.current-version;
                     update: root.update;
                     set-default => { root.set-default-browser(); }
-                    refresh => { root.refresh(); }
                     check-for-updates => { root.check-for-updates(); }
                     wayland-activation-changed(v) => { root.wayland-activation-changed(v); }
                 }
