@@ -378,7 +378,7 @@ impl OSAppFinder {
         let cache_root_dir = paths::get_cache_root_dir();
         fs::create_dir_all(cache_root_dir.as_path()).unwrap();
 
-        let installed_browsers_json_path = cache_root_dir.join("installed_browsers.json");
+        let installed_browsers_json_path = paths::get_installed_browsers_cache_path();
 
         if !force_reload && installed_browsers_json_path.exists() {
             // Open the file in read-only mode with buffer.

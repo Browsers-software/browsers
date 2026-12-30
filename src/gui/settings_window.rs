@@ -1,4 +1,5 @@
 use std::str::FromStr;
+use std::time::{Duration, SystemTime};
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use tracing::warn;
@@ -308,6 +309,7 @@ pub fn refresh(state: &SharedState) {
     win.set_show_update_check(update_check::is_available());
     win.set_current_version(env!("CARGO_PKG_VERSION").into());
     win.set_is_default_browser(crate::utils::is_default_web_browser());
+    show_apps_last_scanned(&win);
     crate::gui::ui_util::sync_vec_model(&win.get_restorable_app_profiles(), restorable_items);
     win.set_theme(theme_to_choice(settings.visual_settings.theme));
     win.set_max_visible_browsers(settings.visual_settings.max_visible_browsers);
@@ -332,6 +334,38 @@ pub fn refresh(state: &SharedState) {
     );
     // rules or the default opener may have changed under the tested URL
     update_test_url_result(state, &win);
+}
+
+// a rescan rewrites the browsers cache, so its modification time is when the list was last updated
+pub fn show_apps_last_scanned(win: &SettingsWindow) {
+    let last_scanned = std::fs::metadata(crate::paths::get_installed_browsers_cache_path())
+        .and_then(|metadata| metadata.modified())
+        .map(|modified| {
+            // a modification time in the future (the clock was turned back) counts as just now
+            time_ago(SystemTime::now().duration_since(modified).unwrap_or_default())
+        })
+        .unwrap_or_default();
+    win.set_apps_last_scanned(last_scanned.into());
+}
+
+// e.g "just now", "1 minute ago", "3 days ago"
+fn time_ago(elapsed: Duration) -> String {
+    const HOUR: u64 = 60;
+    const DAY: u64 = 24 * HOUR;
+    const MONTH: u64 = 30 * DAY;
+    const YEAR: u64 = 365 * DAY;
+
+    let minutes = elapsed.as_secs() / 60;
+    let (count, unit) = match minutes {
+        0 => return "just now".to_string(),
+        1..HOUR => (minutes, "minute"),
+        HOUR..DAY => (minutes / HOUR, "hour"),
+        DAY..MONTH => (minutes / DAY, "day"),
+        MONTH..YEAR => (minutes / MONTH, "month"),
+        _ => (minutes / YEAR, "year"),
+    };
+    let plural = if count == 1 { "" } else { "s" };
+    format!("{count} {unit}{plural} ago")
 }
 
 fn save_and_refresh(state: &SharedState, message: MessageToMain) {
@@ -537,6 +571,12 @@ fn wire(state: &SharedState, win: &SettingsWindow) {
         MessageToMain::SetBrowsersAsDefaultBrowser
     }));
     win.on_refresh(app::refresh_handler(state));
+    let weak = win.as_weak();
+    win.on_update_apps_last_scanned(move || {
+        if let Some(win) = weak.upgrade() {
+            show_apps_last_scanned(&win);
+        }
+    });
 }
 
 #[cfg(test)]
@@ -763,5 +803,21 @@ mod tests {
         let s = settings(vec![], None, false);
 
         assert_eq!(test_url(&s, &browsers(), "http://").0, "Not a valid URL");
+    }
+
+    #[test]
+    fn time_ago_picks_the_largest_whole_unit() {
+        let minutes = |m: u64| time_ago(Duration::from_secs(m * 60));
+        assert_eq!(time_ago(Duration::from_secs(59)), "just now");
+        assert_eq!(minutes(1), "1 minute ago");
+        assert_eq!(minutes(59), "59 minutes ago");
+        assert_eq!(minutes(60), "1 hour ago");
+        assert_eq!(minutes(23 * 60 + 59), "23 hours ago");
+        assert_eq!(minutes(24 * 60), "1 day ago");
+        assert_eq!(minutes(29 * 24 * 60), "29 days ago");
+        assert_eq!(minutes(30 * 24 * 60), "1 month ago");
+        assert_eq!(minutes(364 * 24 * 60), "12 months ago");
+        assert_eq!(minutes(365 * 24 * 60), "1 year ago");
+        assert_eq!(minutes(3 * 365 * 24 * 60), "3 years ago");
     }
 }

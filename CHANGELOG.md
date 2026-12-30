@@ -7,6 +7,11 @@ to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Refreshing the list of installed applications and profiles moved from Settings → System to General,
+  under Applications and Profiles, and shows when they were last scanned
+
 ## [1.1.0] - 2026-12-18
 
 ### Changed
