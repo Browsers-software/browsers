@@ -50,13 +50,5 @@
       // 0.62.x
       allowedVersions: '~0.62',
     },
-    {
-      // must match the major/minor version tough uses, so Cargo resolves to one copy
-      matchPackageNames: [
-        'jiff'
-      ],
-      // 0.2.x
-      allowedVersions: '~0.2',
-    },
   ],
 }

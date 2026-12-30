@@ -383,7 +383,8 @@ component GeneralTab inherits VerticalLayout {
     in property <bool> unwrap-urls;
     in property <[RestorableProfile]> restorable-app-profiles;
     in property <bool> refreshing;
-    in property <string> apps-updated-date;
+    // e.g "5 minutes ago"
+    in property <string> apps-last-scanned;
 
     callback quit-on-lost-focus-changed(bool);
     callback unwrap-urls-changed(bool);
@@ -425,7 +426,7 @@ component GeneralTab inherits VerticalLayout {
     SettingsGroup {
         SettingRow {
             title: "Installed applications and profiles cache";
-            description: "Last scanned on " + root.apps-updated-date;
+            description: "Last scanned " + root.apps-last-scanned;
             busy: root.refreshing;
             divider: false;
             Button {
@@ -986,7 +987,7 @@ export component SettingsWindow inherits Window {
     in property <bool> wayland-activation;
     in property <bool> show-wayland-activation;
     in property <bool> refreshing;
-    in property <string> apps-updated-date;
+    in property <string> apps-last-scanned;
     in property <[RestorableProfile]> restorable-app-profiles;
 
     in property <ThemeChoice> theme;
@@ -1028,6 +1029,13 @@ export component SettingsWindow inherits Window {
     callback rule-incognito-changed(int, bool);
     callback set-default-browser();
     callback refresh();
+    // asks for apps-last-scanned again, so "just now" doesn't stay while the window is open
+    callback update-apps-last-scanned();
+
+    Timer {
+        interval: 30s;
+        triggered => { root.update-apps-last-scanned(); }
+    }
 
     Rectangle {
         background: Palette.background;
@@ -1152,7 +1160,7 @@ export component SettingsWindow inherits Window {
                     unwrap-urls: root.unwrap-urls;
                     restorable-app-profiles: root.restorable-app-profiles;
                     refreshing: root.refreshing;
-                    apps-updated-date: root.apps-updated-date;
+                    apps-last-scanned: root.apps-last-scanned;
                     quit-on-lost-focus-changed(v) => { root.quit-on-lost-focus-changed(v); }
                     unwrap-urls-changed(v) => { root.unwrap-urls-changed(v); }
                     restore-profile(id) => { root.restore-profile(id); }
